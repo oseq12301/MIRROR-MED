@@ -52,8 +52,28 @@ function next() {
   }
   endSession();
   if (idx >= STEPS.length - 1) { set(-1); go('#/'); toast('Tour complete. Explore freely — or run it again from the start screen.', 'ok'); return; }
+  const from = roleOf(idx), to = roleOf(idx + 1);
   set(idx + 1);
   go(STEPS[idx].go());
+  if (from !== to) roleChange(to);
+}
+
+const FIRST_MEDIC = 2; // steps before this one are seen as the astronaut, the rest as the Medical Officer
+const roleOf = (i) => (i < FIRST_MEDIC ? 'astro' : 'medic');
+const ROLE_NAME = { astro: 'Astronaut', medic: 'Medical Officer' };
+
+/** Full-screen card that makes the change of role impossible to miss. */
+function roleChange(to) {
+  const card = h('div.role-change', { class: 'to-' + to },
+    h('div.rc-box',
+      h('div.rc-k', 'ROLE CHANGE'),
+      h('div.rc-row', h('span.rc-from', ROLE_NAME[to === 'medic' ? 'astro' : 'medic']), h('span.rc-arrow', '→'), h('span.rc-to', ROLE_NAME[to])),
+      h('p', to === 'medic'
+        ? 'Same session, same data — now through the eyes of the crew’s Medical Officer: full detail instead of a simple summary.'
+        : 'Back to the astronaut’s simple view.')));
+  document.body.append(card);
+  setTimeout(() => { card.classList.add('out'); setTimeout(() => card.remove(), 500); }, 2300);
+  card.addEventListener('click', () => card.remove());
 }
 function back() {
   if (idx <= 0) return;
@@ -72,12 +92,12 @@ function render() {
   clear(bar).append(
     h('div.tour-steps', ...STEPS.map((x, i) => h('span', { class: i === idx ? 'on' : i < idx ? 'past' : '', title: x.short }, String(i + 1)))),
     h('div.tour-text',
-      h('div.tour-t', h('span.tour-k', `DEMO TOUR · ${idx + 1} / ${STEPS.length}`), s.title),
+      h('div.tour-t', h('span.tour-k', `DEMO TOUR · ${idx + 1} / ${STEPS.length}`), h('span.tour-role', { class: 'r-' + roleOf(idx) }, `AS ${ROLE_NAME[roleOf(idx)].toUpperCase()}`), s.title),
       h('div.tour-l', s.look),
       h('div.tour-y', h('b', 'Try: '), s.try)),
     h('div.tour-btns',
       idx > 0 ? h('button.btn.ghost', { onclick: back }, '← Back') : null,
-      h('button.btn.primary', { onclick: next }, last ? 'Finish tour ✓' : live ? 'Skip to summary →' : `Next: ${STEPS[idx + 1].short} →`),
+      h('button.btn.primary', { onclick: next }, last ? 'Finish tour ✓' : live ? 'Skip to summary →' : roleOf(idx) !== roleOf(idx + 1) ? `Next: switch to ${ROLE_NAME[roleOf(idx + 1)]} →` : `Next: ${STEPS[idx + 1].short} →`),
       h('button.icon', { onclick: () => set(-1), title: 'Exit the tour', 'aria-label': 'Exit the tour' }, '✕')));
 }
 

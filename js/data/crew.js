@@ -17,16 +17,16 @@ const BASE = {
 
 export const CREW = [
   { id: 'vasquez', name: 'Elena Vasquez', code: 'CDR', role: 'Commander', age: 44, scenario: 'nominal',
-    skin: [226, 176, 146], hair: '#2b1b14', suit: '#1f4f8f', streak: 23, points: 2140,
+    skin: [226, 176, 146], hair: '#2b1b14', hairStyle: 'long', fem: true, eye: '#5a3a22', suit: '#1f4f8f', streak: 23, points: 2140,
     base: { ...BASE, hr: 58, hrv: 52, rr: 13.5, blinkRate: 16, blinkDur: 220, gazeStab: 88, headMotion: 2.0, asym: 1.8, edema: 221, valence: 62, tension: 22, sbp: 112, dbp: 70, sleep: 7.4 } },
   { id: 'okafor', name: 'Marcus Okafor', code: 'FE-1', role: 'Flight Engineer', age: 39, scenario: 'fatigue',
     skin: [146, 100, 74], hair: '#0d0b0a', suit: '#1f4f8f', streak: 9, points: 1385,
     base: { ...BASE, hr: 62, hrv: 46, rr: 14.5, blinkRate: 14, blinkDur: 235, gazeStab: 86, headMotion: 2.4, asym: 2.1, edema: 228, valence: 58, tension: 26, coreTemp: 36.9, noseDT: 2.2, spo2: 97.4, sto2: 66, perfIdx: 2.1, sbp: 118, dbp: 74, hydration: 53, pupil: 4.0, plr: 242, sleep: 7.2 } },
   { id: 'tanaka', name: 'Aiko Tanaka', code: 'MS-1', role: 'Mission Specialist · Science', age: 36, scenario: 'fluid',
-    skin: [238, 200, 170], hair: '#16110f', suit: '#1f4f8f', streak: 17, points: 1820,
+    skin: [238, 200, 170], hair: '#16110f', hairStyle: 'bob', fem: true, eye: '#3b2616', suit: '#1f4f8f', streak: 17, points: 1820,
     base: { ...BASE, hr: 60, hrv: 58, rr: 13, blinkRate: 18, blinkDur: 210, gazeStab: 90, headMotion: 1.8, asym: 1.6, edema: 214, valence: 64, tension: 20, coreTemp: 36.7, noseDT: 1.9, spo2: 98.1, sto2: 70, perfIdx: 2.6, sbp: 106, dbp: 66, hydration: 58, pupil: 4.2, plr: 228, sleep: 7.6 } },
   { id: 'novak', name: 'Liam Novak', code: 'PLT', role: 'Pilot', age: 41, scenario: 'infection',
-    skin: [232, 190, 164], hair: '#6b4a2a', suit: '#1f4f8f', streak: 12, points: 1560,
+    skin: [232, 190, 164], hair: '#6b4a2a', eye: '#4d7fa3', suit: '#1f4f8f', streak: 12, points: 1560,
     base: { ...BASE, hr: 61, hrv: 50, rr: 14, gazeStab: 87, headMotion: 2.2, asym: 2.0, edema: 225, sbp: 116, dbp: 72 } },
   { id: 'guest', name: 'Guest Subject', code: 'GUEST', role: 'Live demo profile — builds a baseline from your own sessions', age: null, scenario: 'nominal',
     skin: [222, 180, 150], hair: '#3a2a1e', suit: '#3b4a63', streak: 0, points: 0, noHistory: true,
@@ -123,7 +123,7 @@ export function synthParams(truth, crew) {
   const bd = truth.tension / 100;
   const net = (truth.valence - 50 + 25 * bd) / (truth.valence >= 50 - 25 * bd ? 60 : 70); // >0 smile, <0 frown
   return {
-    skin: crew.skin, hair: crew.hair, suit: crew.suit,
+    skin: crew.skin, hair: crew.hair, suit: crew.suit, hairStyle: crew.hairStyle, fem: crew.fem, eye: crew.eye,
     hr: truth.hr, rmssd: truth.hrv, rr: truth.rr,
     blinkRate: truth.blinkRate, blinkDur: truth.blinkDur / 1000, perclosExtra: truth.perclosExtra, yawnRate: truth.yawnRate,
     gazeSd: (100 - truth.gazeStab) / 450,

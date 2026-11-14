@@ -9,6 +9,7 @@ import { CREW_BY_ID, synthParams, truthFor } from '../data/crew.js';
 import { assessLatest } from '../analysis/assess.js';
 import { SynthFace } from '../core/synthface.js';
 import { renderLayer } from '../render/layers.js';
+import { createSpaceBackdrop } from '../render/space.js';
 import { avatar, go, segmented } from './components.js';
 import { logo } from './shell.js';
 import { STEPS, tour } from './tour.js';
@@ -75,10 +76,11 @@ function attract() {
 }
 
 export function launchView() {
-  const show = attract();
+  const show = attract(), space = createSpaceBackdrop();
   const rest = h('div#explore.explore');
   const el = h('div.view.launch',
     h('section.hero-full',
+      space.el,
       h('div.hero-brand', logo(46), h('h1', 'MIRROR-MED')),
       h('p.hero-sub', 'Autonomous Astronaut Health Monitoring Station'),
       h('p.hero-line', 'The health check that happens by itself.'),
@@ -141,5 +143,5 @@ export function launchView() {
   };
   render();
   const off = store.subscribe(render);
-  return { el, role: null, destroy() { off(); show.destroy(); } };
+  return { el, role: null, destroy() { off(); show.destroy(); space.destroy(); } };
 }
