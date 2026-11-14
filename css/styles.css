@@ -329,3 +329,13 @@ body { overflow-x: clip; }
 .rc-from { color: var(--dim); text-decoration: line-through; text-decoration-thickness: 2px; } .rc-arrow { color: var(--muted); }
 .to-medic .rc-to { color: var(--violet); text-shadow: 0 0 40px rgba(196, 166, 255, 0.6); } .to-astro .rc-to { color: var(--ok); text-shadow: 0 0 40px rgba(61, 220, 151, 0.6); }
 .rc-box p { font-size: 18px; color: #c8d8ec; }
+
+/* ---------- guided tour: minimised pill */
+.tour { transition: width 0.25s ease, padding 0.25s ease; }
+.tour.min { left: auto; right: 14px; transform: none; width: auto; max-width: calc(100vw - 28px); padding: 8px 10px; gap: 12px; }
+.tour-pill { display: flex; align-items: center; min-width: 0; max-width: 520px; background: none; border: 0; padding: 4px 2px; cursor: pointer; color: var(--text); text-align: left; }
+.tour-pill .tour-pt { font-weight: 620; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tour-pill:hover .tour-pt { color: var(--cyan); }
+body.touring.tour-min #main { padding-bottom: 80px; }
+body.touring.tour-min .toasts { bottom: 76px; }
+@media (max-width: 760px) { .tour.min { flex-direction: row; align-items: center; } .tour-pill { max-width: 46vw; } }

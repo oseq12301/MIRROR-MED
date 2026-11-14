@@ -34,7 +34,18 @@ export const STEPS = [
 let idx = Number(sessionStorage.getItem(KEY) ?? -1);
 let bar = null;
 
+// Minimised = collapsed to a small pill. There is deliberately no way to close the tour from the
+// bar: visitors should reach the end. A new step always opens expanded so its instructions are seen.
+let min = sessionStorage.getItem(KEY + ':min') === '1';
+
+function setMin(v) {
+  min = v;
+  if (v) sessionStorage.setItem(KEY + ':min', '1'); else sessionStorage.removeItem(KEY + ':min');
+  render();
+}
+
 function set(i) {
+  if (i !== idx) { min = false; sessionStorage.removeItem(KEY + ':min'); }
   idx = i;
   if (i < 0) sessionStorage.removeItem(KEY); else sessionStorage.setItem(KEY, String(i));
   render();
@@ -82,23 +93,45 @@ function back() {
   go(STEPS[idx].go());
 }
 
+function nextLabel() {
+  const s = STEPS[idx];
+  if (idx === STEPS.length - 1) return 'Finish tour ✓';
+  if (s.id === 'briefing' && engine.running && engine.session?.crewId === HERO) return 'Skip to summary →';
+  if (roleOf(idx) !== roleOf(idx + 1)) return `Next: switch to ${ROLE_NAME[roleOf(idx + 1)]} →`;
+  return `Next: ${STEPS[idx + 1].short} →`;
+}
+
 function render() {
   if (!bar) return;
-  document.body.classList.toggle('touring', idx >= 0);
-  bar.style.display = idx >= 0 ? '' : 'none';
-  if (idx < 0) return;
-  const s = STEPS[idx], last = idx === STEPS.length - 1;
-  const live = s.id === 'briefing' && engine.running && engine.session?.crewId === HERO;
+  const on = idx >= 0;
+  document.body.classList.toggle('touring', on);
+  document.body.classList.toggle('tour-min', on && min);
+  bar.style.display = on ? '' : 'none';
+  if (!on) return;
+  const s = STEPS[idx];
+  const dots = h('div.tour-steps', ...STEPS.map((x, i) => h('span', { class: i === idx ? 'on' : i < idx ? 'past' : '', title: x.short }, String(i + 1))));
+  const role = h('span.tour-role', { class: 'r-' + roleOf(idx) }, `AS ${ROLE_NAME[roleOf(idx)].toUpperCase()}`);
+  const nextBtn = h('button.btn.primary', { onclick: next }, nextLabel());
+  bar.classList.toggle('min', min);
+  if (min) {
+    clear(bar).append(
+      dots,
+      h('button.tour-pill', { onclick: () => setMin(false), title: 'Show tour instructions' },
+        h('span.tour-k', `DEMO ${idx + 1}/${STEPS.length}`), role, h('span.tour-pt', s.title)),
+      h('div.tour-btns', nextBtn,
+        h('button.icon', { onclick: () => setMin(false), title: 'Show tour instructions', 'aria-label': 'Show tour instructions' }, '▴')));
+    return;
+  }
   clear(bar).append(
-    h('div.tour-steps', ...STEPS.map((x, i) => h('span', { class: i === idx ? 'on' : i < idx ? 'past' : '', title: x.short }, String(i + 1)))),
+    dots,
     h('div.tour-text',
-      h('div.tour-t', h('span.tour-k', `DEMO TOUR · ${idx + 1} / ${STEPS.length}`), h('span.tour-role', { class: 'r-' + roleOf(idx) }, `AS ${ROLE_NAME[roleOf(idx)].toUpperCase()}`), s.title),
+      h('div.tour-t', h('span.tour-k', `DEMO TOUR · ${idx + 1} / ${STEPS.length}`), role, s.title),
       h('div.tour-l', s.look),
       h('div.tour-y', h('b', 'Try: '), s.try)),
     h('div.tour-btns',
       idx > 0 ? h('button.btn.ghost', { onclick: back }, '← Back') : null,
-      h('button.btn.primary', { onclick: next }, last ? 'Finish tour ✓' : live ? 'Skip to summary →' : roleOf(idx) !== roleOf(idx + 1) ? `Next: switch to ${ROLE_NAME[roleOf(idx + 1)]} →` : `Next: ${STEPS[idx + 1].short} →`),
-      h('button.icon', { onclick: () => set(-1), title: 'Exit the tour', 'aria-label': 'Exit the tour' }, '✕')));
+      nextBtn,
+      h('button.icon', { onclick: () => setMin(true), title: 'Minimise — the tour keeps going', 'aria-label': 'Minimise the tour' }, '—')));
 }
 
 export const tour = {
