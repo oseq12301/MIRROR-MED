@@ -68,7 +68,7 @@ class Engine extends Emitter {
     this.acc = { hr: [], rr: [], light: [], motion: [] };
     for (const k of ADV) this.acc[k] = [];
     this.faceT = 0; this.n = 0; this.fps = 30; this._geo = null; this._vt = -1; this._lost = false; this._accT = 0; this._alertT = 0;
-    this.synth = null; this.tracker = null;
+    this.synth = null; this.tracker = null; this._simPending = false;
 
     if (source === 'camera') {
       try {
@@ -169,19 +169,19 @@ class Engine extends Emitter {
     if (fresh) this._process(t, geo);
     // A camera that never shows a face (covered lens, empty seat, wrong device) is as good as no
     // camera: after ten seconds continue with the simulated feed instead of ending empty-handed.
-    if (!this.synth && this.faceT === 0 && t > 10) {
-      this._closeCamera();
-      // the drawn model can start this very frame; swap in the portrait feed as soon as it is ready
-      const drawn = this.synth = new SynthFace(synthParams(this.truth, this.crew), hash(this.crew.id + ':' + store.day));
+    // The camera keeps running until the portrait feed is ready, so the drawn model never flashes up.
+    if (!this.synth && !this._simPending && this.faceT === 0 && t > 10) {
+      this._simPending = true;
+      const id = s.id;
       this._makeSim().then((feed) => {
-        if (this.synth !== drawn || !(feed instanceof PhotoFace)) return;
-        feed.p = drawn.p; this.synth = feed; this.rppg.gap();
+        if (this.session?.id !== id || this.state !== 'running') return;
+        this._closeCamera();
+        this.synth = feed; s.source = 'sim'; this._lost = false;
+        this.rppg.gap();
+        this.notice = 'No face was found in the camera image. Showing the simulated crew feed instead.';
+        this.log('warn', this.notice);
+        this.emit('notice', this.notice);
       });
-      s.source = 'sim'; this._lost = false;
-      this.rppg.gap();
-      this.notice = 'No face was found in the camera image. Showing the simulated crew feed instead.';
-      this.log('warn', this.notice);
-      this.emit('notice', this.notice);
     }
     if (t >= s.durationSec) this._finish();
   }

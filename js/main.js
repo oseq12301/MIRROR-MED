@@ -12,6 +12,8 @@ import { medicOverview } from './ui/medicOverview.js';
 import { medicLive } from './ui/medicLive.js';
 import { medicCrew } from './ui/medicCrew.js';
 import { tour } from './ui/tour.js';
+import { loadTracker } from './core/tracker.js';
+import { CREW } from './data/crew.js';
 
 const ROUTES = [
   [/^\/?$/, () => launchView()],
@@ -52,6 +54,10 @@ window.addEventListener('hashchange', route);
 initSync();
 tour.mount();
 route();
+
+// Warm up the face tracker and the crew portraits in the background so simulated feeds start fast.
+loadTracker().catch(() => {});
+for (const c of CREW) if (c.photo) new Image().src = c.photo;
 
 // handle for the automated checks and for poking around in the console
 window.mirrorMed = { store, engine };

@@ -9,7 +9,7 @@ import { CREW_BY_ID, synthParams, truthFor } from '../data/crew.js';
 import { assessLatest } from '../analysis/assess.js';
 import { SynthFace } from '../core/synthface.js';
 import { PhotoFace } from '../core/photoface.js';
-import { renderLayer } from '../render/layers.js';
+import { renderIdle, renderLayer } from '../render/layers.js';
 import { createSpaceBackdrop } from '../render/space.js';
 import { avatar, go, segmented } from './components.js';
 import { logo } from './shell.js';
@@ -30,9 +30,16 @@ const SETS = [['thermal', 'uv', 'nir'], ['rppg', 'visible', 'ocular'], ['hyper',
 function attract() {
   const crew = CREW_BY_ID.vasquez;
   const params = synthParams(truthFor(crew, store.day), crew);
-  let face = new SynthFace(params, 42);
-  // show the portrait-based feed as soon as the tracker has located the face in it
-  PhotoFace.create(crew.photo, params, 42).then((f) => { face = f; }).catch(() => {});
+  // Nothing is drawn until the portrait feed is ready: the tiles show a standby scan meanwhile.
+  // The drawn model is only a fallback for a portrait that fails to load.
+  let face = null, t0 = performance.now();
+  const reveal = (f) => {
+    if (face || !alive) return;
+    face = f; t0 = performance.now();
+    for (const tile of tiles) { tile.el.classList.remove('flash'); void tile.el.offsetWidth; tile.el.classList.add('flash'); }
+  };
+  const fallback = setTimeout(() => reveal(new SynthFace(params, 42)), 10000);
+  PhotoFace.create(crew.photo, params, 42).then(reveal, () => reveal(new SynthFace(params, 42))).finally(() => clearTimeout(fallback));
   const mk = (w, hh) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; return [c, c.getContext('2d', { willReadFrequently: true })]; };
   const [frame, fctx] = mk(640, 480), [small, sctx] = mk(240, 180);
   const wave = new Ring(300), ear = new Ring(240);
@@ -42,11 +49,27 @@ function attract() {
   });
   const el = h('div.trip', ...tiles.map((t) => t.el));
   let alive = true, n = 0;
-  const t0 = performance.now();
+  const label = (tile, id) => {
+    if (id === tile.id) return false;
+    tile.id = id;
+    const L = LAYER_BY_ID[id];
+    tile.title.textContent = L.name.toUpperCase(); tile.band.textContent = L.band;
+    tile.badge.textContent = L.kind === 'real' ? 'MEASURED' : L.kind === 'sim' ? 'SIMULATED SENSOR' : 'MEASURED + SIMULATED';
+    tile.badge.className = 'kind k-' + L.kind;
+    return true;
+  };
   const loop = (now) => {
     if (!alive) return;
     requestAnimationFrame(loop);
     if (!el.isConnected || document.hidden) return;
+    if (!face) {
+      tiles.forEach((tile, i) => {
+        label(tile, SETS[i][0]);
+        const { ctx, w, h: hh } = fitCanvas(tile.canvas, 1.5);
+        renderIdle(ctx, w, hh, now / 1000 + i * 0.7, 'ACQUIRING SUBJECT…');
+      });
+      return;
+    }
     const t = Math.max(0, (now - t0) / 1000), geo = face.step(t); // the first frame stamp can precede t0
     face.draw(fctx);
     sctx.drawImage(frame, 0, 0, 240, 180);
@@ -63,14 +86,7 @@ function attract() {
     const k = Math.floor(t / 4.5);
     tiles.forEach((tile, i) => {
       const id = SETS[i][k % SETS[i].length];
-      if (id !== tile.id) {
-        tile.id = id;
-        const L = LAYER_BY_ID[id];
-        tile.title.textContent = L.name.toUpperCase(); tile.band.textContent = L.band;
-        tile.badge.textContent = L.kind === 'real' ? 'MEASURED' : L.kind === 'sim' ? 'SIMULATED SENSOR' : 'MEASURED + SIMULATED';
-        tile.badge.className = 'kind k-' + L.kind;
-        tile.el.classList.remove('flash'); void tile.el.offsetWidth; tile.el.classList.add('flash');
-      }
+      if (label(tile, id)) { tile.el.classList.remove('flash'); void tile.el.offsetWidth; tile.el.classList.add('flash'); }
       const { ctx, w, h: hh } = fitCanvas(tile.canvas, 1.5);
       renderLayer(ctx, w, hh, packet, live, id, { time: t });
     });
