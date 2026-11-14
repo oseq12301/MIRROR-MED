@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIRROR-MED — Autonomous Astronaut Health Monitoring Station</title>
+  <meta name="description" content="Passive, camera-based astronaut health monitoring during the daily briefing. NASA Space Apps Challenge 2026 prototype.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='17' fill='%23071019' stroke='%235fd4ff' stroke-width='3'/%3E%3Cpath d='M8 21h7l3-8 4 15 3-7h7' fill='none' stroke='%235fd4ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>MIRROR-MED needs JavaScript.</noscript>
+  <script>
+    // ES modules do not load from file:// — explain instead of showing a blank page.
+    if (location.protocol === 'file:') {
+      document.getElementById('app').innerHTML = '<div style="max-width:640px;margin:15vh auto;font:16px/1.6 system-ui;color:#dbe7f5;padding:24px">' +
+        '<h1>MIRROR-MED needs a local web server</h1><p>Browsers block JavaScript modules and the camera on <code>file://</code> pages.</p>' +
+        '<p>Run <code>start.cmd</code> (Windows) or <code>./start.sh</code> in this folder, then open <code>http://localhost:8080</code>.</p></div>';
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+// Metric catalogue, body systems, status levels and mission profiles.
+//
+// Reference bands are INDICATIVE values for a healthy adult at rest, taken from general clinical
+// practice and the drowsiness / rPPG literature. They are not flight rules. In the product the
+// primary signal is always the deviation from the astronaut's own baseline; absolute bands are
+// the safety net and the fallback while a baseline is still being built.
+
+export const STATUS = {
+  nominal:   { rank: 0, label: 'NOMINAL',   word: 'Normal',          hex: '#3ddc97' },
+  watch:     { rank: 1, label: 'WATCH',     word: 'Keep an eye on',  hex: '#f5c542' },
+  attention: { rank: 2, label: 'ATTENTION', word: 'Needs attention', hex: '#ff8a3d' },
+  critical:  { rank: 3, label: 'CRITICAL',  word: 'Act now',         hex: '#ff4d6a' },
+  nodata:    { rank: -1, label: 'NO DATA',  word: 'Not measured',    hex: '#5b6b82' },
+};
+export const STATUS_ORDER = ['nominal', 'watch', 'attention', 'critical'];
+export const rankOf = (s) => STATUS[s]?.rank ?? -1;
+export const worst = (...ss) => ss.reduce((a, b) => (rankOf(b) > rankOf(a) ? b : a), 'nodata');
+export const statusFromRank = (r) => STATUS_ORDER[Math.max(0, Math.min(3, r))];
+
+/** Where a number comes from. Shown next to every value so nothing simulated passes as measured. */
+export const SOURCES = {
+  cam:  { tag: 'CAM',  label: 'Measured live from the RGB camera', real: true },
+  adv:  { tag: 'SIM',  label: 'Advanced imaging sensor — simulated in this prototype', real: false },
+  ship: { tag: 'SHIP', label: 'Vehicle / wearable telemetry — simulated in this prototype', real: false },
+  der:  { tag: 'DER',  label: 'Derived index fused from several signals', real: null },
+};
+
+// bands: n = nominal range, w = watch range, a = attention range. Outside `a` => critical when
+// crit is true, otherwise attention. null = unbounded on that side.
+const INF = null;
+export const METRICS = {
+  // ------------------------------------------------ measured from the RGB camera
+  hr: { name: 'Heart rate', abbr: 'HR', unit: 'BPM', dec: 0, system: 'cardio', source: 'cam', layer: 'rppg', sd: 3.2, floor: 3, dir: 'both',
+    bands: { n: [50, 90], w: [45, 100], a: [40, 120], crit: true },
+    desc: 'Resting pulse read from tiny colour changes in facial skin (remote photoplethysmography, rPPG).',
+    space: 'Fluid shifts, deconditioning, stress and infection all move resting heart rate.' },
+  hrv: { name: 'Heart-rate variability', abbr: 'HRV', unit: 'ms', dec: 0, system: 'cardio', source: 'cam', layer: 'rppg', sd: 6, floor: 10, dir: 'low',
+    bands: { n: [25, INF], w: [18, INF], a: [12, INF] },
+    desc: 'Beat-to-beat variation (RMSSD) estimated from the rPPG pulse wave. Camera frame rate limits precision.',
+    space: 'Low variability accompanies stress, poor recovery, illness and sleep debt.' },
+  rr: { name: 'Respiration rate', abbr: 'RR', unit: 'br/min', dec: 1, system: 'resp', source: 'cam', layer: 'visible', sd: 1.1, floor: 1.2, dir: 'both',
+    bands: { n: [10, 20], w: [8, 24], a: [6, 28], crit: true },
+    desc: 'Breathing rate from the slow rhythmic motion of the head and shoulders.',
+    space: 'Rises with fever, hypoxia, elevated cabin CO₂ and anxiety.' },
+  blinkRate: { name: 'Blink rate', abbr: 'BLINK', unit: '/min', dec: 0, system: 'fatigue', source: 'cam', layer: 'ocular', sd: 2.8, floor: 3, dir: 'both',
+    bands: { n: [8, 26], w: [5, 32], a: [3, 40] },
+    desc: 'Spontaneous blinks per minute from the eye aspect ratio (EAR).',
+    space: 'Changes with fatigue, cognitive load and dry cabin air.' },
+  blinkDur: { name: 'Blink duration', abbr: 'BLINK-D', unit: 'ms', dec: 0, system: 'fatigue', source: 'cam', layer: 'ocular', sd: 24, floor: 25, dir: 'high',
+    bands: { n: [INF, 300], w: [INF, 380], a: [INF, 480] },
+    desc: 'Average time the eyelids stay closed during a blink.',
+    space: 'Blinks lengthen measurably as drowsiness builds.' },
+  perclos: { name: 'Eyelid closure (PERCLOS)', abbr: 'PERCLOS', unit: '%', dec: 1, system: 'fatigue', source: 'cam', layer: 'ocular', sd: 1.3, floor: 1.5, dir: 'high',
+    bands: { n: [INF, 10], w: [INF, 15], a: [INF, 25] },
+    desc: 'Percentage of time the eyes are at least 80% closed — the standard drowsiness measure.',
+    space: 'Circadian disruption and chronic sleep loss are a recognised spaceflight risk.' },
+  gazeStab: { name: 'Gaze stability', abbr: 'GAZE', unit: '%', dec: 0, system: 'ocular', source: 'cam', layer: 'ocular', sd: 3.5, floor: 4, dir: 'low',
+    bands: { n: [78, INF], w: [68, INF], a: [55, INF] },
+    desc: 'How steadily the eyes hold fixation, from iris tracking.',
+    space: 'Sensorimotor adaptation to new gravity levels disturbs eye movement control.' },
+  headMotion: { name: 'Head stability', abbr: 'SWAY', unit: '°/s', dec: 1, system: 'ocular', source: 'cam', layer: 'visible', sd: 0.45, floor: 0.5, dir: 'high',
+    bands: { n: [INF, 4], w: [INF, 6], a: [INF, 9] },
+    desc: 'Average angular head movement — a proxy for postural control and restlessness.',
+    space: 'Vestibular changes after gravity transitions show up as postural sway.' },
+  asym: { name: 'Facial asymmetry', abbr: 'ASYM', unit: '%', dec: 1, system: 'ocular', source: 'cam', layer: 'visible', sd: 0.45, floor: 0.6, dir: 'high',
+    bands: { n: [INF, 4.5], w: [INF, 6.5], a: [INF, 9], crit: true },
+    desc: 'Left–right difference in mouth, brow and eyelid position.',
+    space: 'A sudden new asymmetry is a neurological red flag (stroke screen).' },
+  edema: { name: 'Facial edema index', abbr: 'FEI', unit: 'idx', dec: 0, system: 'fluid', source: 'cam', layer: 'depth', sd: 1.2, floor: 1.6, dir: 'high',
+    bands: null,
+    desc: 'Face width relative to eye spacing. Only meaningful against your own baseline.',
+    space: 'In weightlessness body fluid moves headward (“puffy face”), linked to eye and vision changes (SANS).' },
+  valence: { name: 'Facial affect', abbr: 'AFFECT', unit: '/100', dec: 0, system: 'behavior', source: 'cam', layer: 'visible', sd: 5.5, floor: 6, dir: 'low',
+    bands: { n: [38, INF], w: [28, INF], a: [18, INF] },
+    desc: 'Positive vs. negative facial expression (50 = neutral). A mood proxy, not a diagnosis.',
+    space: 'Isolation and confinement affect mood over long missions.' },
+  tension: { name: 'Facial tension', abbr: 'TENSION', unit: '/100', dec: 0, system: 'behavior', source: 'cam', layer: 'visible', sd: 5.5, floor: 6, dir: 'high',
+    bands: { n: [INF, 45], w: [INF, 60], a: [INF, 78] },
+    desc: 'Brow lowering, lip pressing and eye squinting combined.',
+    space: 'Sustained muscle tension accompanies stress, pain and headache.' },
+  yawns: { name: 'Yawns detected', abbr: 'YAWN', unit: 'count', dec: 0, system: 'fatigue', source: 'cam', layer: 'visible', sd: 0.6, floor: 1, dir: 'high',
+    bands: null, info: true,
+    desc: 'Number of yawns seen during the briefing (informational).',
+    space: 'Supporting evidence for sleepiness.' },
+
+  // ------------------------------------------------ advanced imaging (simulated here)
+  coreTemp: { name: 'Core temperature (est.)', abbr: 'T-CORE', unit: '°C', dec: 1, system: 'thermo', source: 'adv', layer: 'thermal', sd: 0.14, floor: 0.18, dir: 'both',
+    bands: { n: [36.2, 37.4], w: [35.8, 37.7], a: [35.3, 38.4], crit: true },
+    desc: 'Body temperature estimated from the inner corner of the eye with a thermal (LWIR) camera.',
+    space: 'Fever is the earliest sign of infection; the immune system is altered in spaceflight.' },
+  noseDT: { name: 'Nasal thermal gradient', abbr: 'ΔT-NOSE', unit: '°C', dec: 1, system: 'behavior', source: 'adv', layer: 'thermal', sd: 0.32, floor: 0.35, dir: 'high',
+    bands: { n: [INF, 3.2], w: [INF, 4.2], a: [INF, 5.5] },
+    desc: 'How much cooler the nose tip is than the forehead in the thermal image.',
+    space: 'Under acute stress blood flow to the nose drops and it cools — a contact-free stress marker.' },
+  spo2: { name: 'Oxygen saturation', abbr: 'SpO₂', unit: '%', dec: 0, system: 'resp', source: 'adv', layer: 'nir', sd: 0.55, floor: 0.7, dir: 'low',
+    bands: { n: [95, INF], w: [93, INF], a: [90, INF], crit: true },
+    desc: 'Blood oxygen from the ratio of red and near-infrared (NIR) light absorbed by the skin.',
+    space: 'Protects against hypoxia from cabin atmosphere faults or EVA prebreathe protocols.' },
+  sto2: { name: 'Tissue oxygenation', abbr: 'StO₂', unit: '%', dec: 0, system: 'resp', source: 'adv', layer: 'hyper', sd: 2.4, floor: 2.6, dir: 'low',
+    bands: { n: [58, INF], w: [52, INF], a: [45, INF] },
+    desc: 'Oxygen level in facial tissue mapped by hyperspectral imaging.',
+    space: 'Shows local perfusion problems that a single SpO₂ number hides.' },
+  perfIdx: { name: 'Perfusion index', abbr: 'PI', unit: '%', dec: 1, system: 'cardio', source: 'adv', layer: 'nir', sd: 0.35, floor: 0.4, dir: 'low',
+    bands: { n: [1.0, INF], w: [0.6, INF], a: [0.3, INF] },
+    desc: 'Strength of the pulse signal in the skin (pulsatile vs. static blood volume).',
+    space: 'Falls with dehydration, cold stress and circulatory changes.' },
+  sbp: { name: 'Systolic blood pressure (est.)', abbr: 'SYS', unit: 'mmHg', dec: 0, system: 'cardio', source: 'adv', layer: 'rppg', sd: 4.5, floor: 5, dir: 'both',
+    bands: { n: [95, 129], w: [90, 139], a: [85, 159], crit: true },
+    desc: 'Cuffless estimate from pulse transit time measured by high-speed imaging.',
+    space: 'Cardiovascular adaptation to weightlessness is a tracked spaceflight risk.' },
+  dbp: { name: 'Diastolic blood pressure (est.)', abbr: 'DIA', unit: 'mmHg', dec: 0, system: 'cardio', source: 'adv', layer: 'rppg', sd: 3.5, floor: 4, dir: 'both',
+    bands: { n: [60, 84], w: [55, 89], a: [50, 99], crit: true },
+    desc: 'Cuffless estimate from pulse transit time measured by high-speed imaging.',
+    space: 'Confirm any abnormal estimate with the cuff before acting.' },
+  hydration: { name: 'Skin hydration', abbr: 'HYD', unit: '%', dec: 0, system: 'skin', source: 'adv', layer: 'uv', sd: 2.8, floor: 3, dir: 'low',
+    bands: { n: [45, INF], w: [38, INF], a: [30, INF] },
+    desc: 'Water content of the outer skin from NIR water-band absorption and UV fluorescence.',
+    space: 'Dry cabin air and reduced thirst make dehydration easy to miss.' },
+  dermal: { name: 'Skin lesions flagged', abbr: 'DERM', unit: 'count', dec: 0, system: 'skin', source: 'adv', layer: 'uv', sd: 0.4, floor: 0.8, dir: 'high',
+    bands: { n: [INF, 1], w: [INF, 3], a: [INF, 6] },
+    desc: 'New spots or rash patches detected under UV fluorescence imaging.',
+    space: 'Rashes are among the most common in-flight complaints; latent viruses can reactivate under stress.' },
+  pupil: { name: 'Pupil diameter', abbr: 'PUPIL', unit: 'mm', dec: 1, system: 'ocular', source: 'adv', layer: 'ocular', sd: 0.28, floor: 0.35, dir: 'both',
+    bands: { n: [2.5, 5.5], w: [2.0, 6.5], a: [1.5, 8.0] },
+    desc: 'Pupil size from infrared pupillometry.',
+    space: 'Reflects alertness, autonomic balance and medication effects.' },
+  plr: { name: 'Pupil light-reflex latency', abbr: 'PLR', unit: 'ms', dec: 0, system: 'ocular', source: 'adv', layer: 'ocular', sd: 13, floor: 14, dir: 'high',
+    bands: { n: [INF, 280], w: [INF, 320], a: [INF, 380] },
+    desc: 'Delay before the pupil constricts after a light change.',
+    space: 'Slows with fatigue and with neuro-ocular changes; supports SANS screening.' },
+
+  // ------------------------------------------------ vehicle / wearable telemetry (simulated here)
+  sleep: { name: 'Sleep last night', abbr: 'SLEEP', unit: 'h', dec: 1, system: 'fatigue', source: 'ship', layer: null, sd: 0.45, floor: 0.5, dir: 'low',
+    bands: { n: [7, INF], w: [6, INF], a: [5, INF] },
+    desc: 'Sleep duration from the wrist actigraph.',
+    space: 'Crews average well under 7 h in orbit; schedule shifts and noise are the usual causes.' },
+
+  // ------------------------------------------------ derived indices
+  fatigueIdx: { name: 'Fatigue index', abbr: 'FATIGUE', unit: '/100', dec: 0, system: 'fatigue', source: 'der', layer: 'ocular', sd: 6, floor: 6, dir: 'high',
+    bands: { n: [INF, 35], w: [INF, 52], a: [INF, 75] },
+    desc: 'Eyelid closure, blink duration, yawns and sleep duration fused into one score.',
+    space: 'Fatigue is a leading contributor to operational error.' },
+  stressIdx: { name: 'Stress index', abbr: 'STRESS', unit: '/100', dec: 0, system: 'behavior', source: 'der', layer: 'thermal', sd: 6, floor: 6, dir: 'high',
+    bands: { n: [INF, 38], w: [INF, 55], a: [INF, 75] },
+    desc: 'Heart rate elevation, HRV drop, nasal cooling, facial tension and breathing rate combined.',
+    space: 'Behavioural health is one of the NASA Human Research Program risk areas.' },
+};
+for (const [id, m] of Object.entries(METRICS)) m.id = id;
+export const METRIC_IDS = Object.keys(METRICS);
+
+/** Body systems shown on the body map and used to group the medical report. */
+export const SYSTEMS = [
+  { id: 'cardio', name: 'Heart & circulation', short: 'CARDIO', spot: 'heart', risk: 'cardio',
+    metrics: ['hr', 'hrv', 'sbp', 'dbp', 'perfIdx'],
+    plain: 'Your heart rate, its natural variability and blood pressure estimates.',
+    space: 'Without gravity the heart works less and blood volume drops, so the cardiovascular system slowly deconditions.',
+    tip: 'Daily aerobic and resistive exercise is the main countermeasure.' },
+  { id: 'resp', name: 'Breathing & oxygen', short: 'RESP', spot: 'lungs', risk: 'hypoxia',
+    metrics: ['rr', 'spo2', 'sto2'],
+    plain: 'How fast you breathe and how much oxygen your blood and tissue carry.',
+    space: 'Cabin CO₂ pockets form without convection; pressure changes around spacewalks add hypoxia risk.',
+    tip: 'Keep ventilation fans clear and report headaches early.' },
+  { id: 'fatigue', name: 'Sleep & fatigue', short: 'FATIGUE', spot: 'brain', risk: 'sleep',
+    metrics: ['sleep', 'perclos', 'blinkDur', 'blinkRate', 'fatigueIdx', 'yawns'],
+    plain: 'Signs of sleepiness in your eyes plus last night’s sleep.',
+    space: '16 sunrises a day in orbit, noise and shifting schedules disrupt the body clock.',
+    tip: 'Protect your sleep window and use bright light early in your day.' },
+  { id: 'behavior', name: 'Stress & mood', short: 'BEHAV', spot: 'mind', risk: 'behavior',
+    metrics: ['stressIdx', 'valence', 'tension', 'noseDT'],
+    plain: 'Stress markers in your face, pulse and skin temperature.',
+    space: 'Isolation, confinement and distance from home accumulate over months.',
+    tip: 'Paced breathing, exercise and contact with family all help.' },
+  { id: 'ocular', name: 'Eyes & nervous system', short: 'NEURO', spot: 'eyes', risk: 'sans',
+    metrics: ['pupil', 'plr', 'gazeStab', 'headMotion', 'asym'],
+    plain: 'Pupil reactions, eye steadiness, balance and facial symmetry.',
+    space: 'Headward fluid can change the shape of the eye (SANS); the balance system re-learns each gravity level.',
+    tip: 'Report any blurred vision or new headaches the same day.' },
+  { id: 'thermo', name: 'Temperature & immunity', short: 'THERMO', spot: 'core', risk: 'immune',
+    metrics: ['coreTemp'],
+    plain: 'Your body temperature — the earliest sign of infection.',
+    space: 'Stress and radiation alter immune responses; dormant viruses can wake up.',
+    tip: 'Rest, fluids and early reporting keep small infections small.' },
+  { id: 'fluid', name: 'Fluid shift', short: 'FLUID', spot: 'neck', risk: 'sans',
+    metrics: ['edema'],
+    plain: 'Facial puffiness, which shows how much fluid has moved toward your head.',
+    space: 'About two litres of fluid move from the legs toward the head in weightlessness.',
+    tip: 'Lower-body negative pressure and thigh cuffs are the countermeasures under study.' },
+  { id: 'skin', name: 'Skin & hydration', short: 'SKIN', spot: 'arm', risk: 'microbe',
+    metrics: ['hydration', 'dermal'],
+    plain: 'Skin moisture and any new spots or rashes.',
+    space: 'Skin gets dry and thin in the cabin environment and heals more slowly.',
+    tip: 'Drink on schedule — thirst is blunted in space.' },
+  { id: 'msk', name: 'Bone & muscle', short: 'MSK', spot: 'legs', risk: 'bone',
+    metrics: [],
+    plain: 'Not measured by the camera array — tracked through your exercise log.',
+    space: 'Bones and muscles weaken quickly when they carry no load.',
+    tip: 'Never skip the resistive exercise session.' },
+];
+export const SYSTEM_BY_ID = Object.fromEntries(SYSTEMS.map((s) => [s.id, s]));
+
+export const MISSIONS = {
+  iss: { id: 'iss', name: 'ISS · Low Earth Orbit', short: 'LEO', vehicle: 'ISS — Node 2 “Harmony”', gravity: 'µg', commDelaySec: 1, radDay: 0.6,
+    where: '408 km above Earth', ground: 'Flight surgeon reachable in real time through a private medical conference.' },
+  lunar: { id: 'lunar', name: 'Lunar Surface Base', short: 'MOON', vehicle: 'Artemis Base Camp — Habitat 1', gravity: '1/6 g', commDelaySec: 1.3, radDay: 1.4,
+    where: 'Lunar south pole · 384,000 km from Earth', ground: 'Flight surgeon reachable with a 1.3 s delay; evacuation takes days.' },
+  mars: { id: 'mars', name: 'Mars Transit · Deep Space', short: 'MARS', vehicle: 'Deep Space Transport', gravity: 'µg', commDelaySec: 840, radDay: 1.8,
+    where: '252 million km from Earth', ground: 'A question to Earth and its answer take about 28 minutes. The crew must act autonomously first.' },
+};
