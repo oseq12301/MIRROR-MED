@@ -32,6 +32,9 @@ export const CREW = [
     skin: [222, 180, 150], hair: '#3a2a1e', suit: '#3b4a63', streak: 0, points: 0, noHistory: true,
     base: { ...BASE } },
 ];
+// Portraits used by the simulated feed and the avatars. They are generated images of fictional
+// people (not real astronauts), stored locally so the station works offline.
+for (const c of CREW) c.photo = new URL(`../../media/crew/${c.id}.jpg`, import.meta.url).href;
 export const CREW_BY_ID = Object.fromEntries(CREW.map((c) => [c.id, c]));
 
 const ramp = (d, a, b) => clamp((d - a) / (b - a));

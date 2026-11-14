@@ -9,6 +9,9 @@ export const srcTag = (source) => h('span.src', { class: 'src-' + source, title:
 export function avatar(crew, size = 44) {
   const initials = crew.name.split(' ').map((w) => w[0]).slice(0, 2).join('');
   const [r, g, b] = crew.skin;
+  if (crew.photo) {
+    return h('div.avatar.photo', { title: crew.name, style: { width: size + 'px', height: size + 'px', backgroundImage: `url("${crew.photo}")` } });
+  }
   return h('div.avatar', { style: { width: size + 'px', height: size + 'px', fontSize: size * 0.36 + 'px', background: `linear-gradient(140deg, rgb(${r},${g},${b}), rgb(${r * 0.6 | 0},${g * 0.55 | 0},${b * 0.6 | 0}))` } }, initials);
 }
 

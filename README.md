@@ -67,8 +67,10 @@ Tanaka shows a slow headward fluid shift (SANS watch), Novak develops an acute i
 
 The simulated layers are driven by the tracked face geometry and react to the live signals (the
 perfusion map pulses with the measured heartbeat, pupils react to scene brightness), so they show what
-each camera would add — they are not measurements. The *Simulated crew feed* is a procedurally drawn
-astronaut whose pulse, blinks, breathing and expression follow a scripted physiology; it is analysed
+each camera would add — they are not measurements. The *Simulated crew feed* brings a portrait of each crew member to life (`media/crew/`, generated
+images of fictional people): the face tracker locates the face once, then head sway, breathing, closing
+eyelids and a skin-tone pulse follow a scripted physiology. If a portrait is missing, a drawn model is
+used instead. Either way the picture is analysed
 by exactly the same pipeline as a real camera, which also makes it the end-to-end test signal.
 
 ## How the assessment works
@@ -97,7 +99,8 @@ js/data/                metric catalogue, missions, crew scenarios + seeded hist
 js/core/engine.js       session engine: camera or synthetic feed → analysers → stored session
 js/core/tracker.js      MediaPipe Face Landmarker wrapper (478 landmarks + blendshapes)
 js/core/geometry.js     FaceGeo: one face description shared by analysers and renderers
-js/core/synthface.js    synthetic crew feed
+js/core/photoface.js    simulated crew feed: animated portrait (default)
+js/core/synthface.js    simulated crew feed: drawn model (fallback) and the shared scripted physiology
 js/core/sensors.js      simulated advanced sensors
 js/core/sync.js         live link between windows (BroadcastChannel)
 js/signal/              DSP, rPPG, ocular, facial and respiration analysers
@@ -106,6 +109,7 @@ js/render/              sensor-layer renderers, mirror component, charts, body m
 js/ui/                  views: launch, astronaut home / briefing / summary, medic board / live / report
 tests/                  in-browser test suite
 tools/                  headless-Chrome driver (Java) used for automated checks
+media/crew/            portraits of the fictional crew (generated images)
 vendor/mediapipe/       offline face-tracking model and runtime (Apache-2.0)
 docs/                   challenge text and resource summary
 ```

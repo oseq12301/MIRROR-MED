@@ -8,6 +8,7 @@ import { KIND_LABEL, LAYER_BY_ID, LAYERS } from '../data/knowledge.js';
 import { CREW_BY_ID, synthParams, truthFor } from '../data/crew.js';
 import { assessLatest } from '../analysis/assess.js';
 import { SynthFace } from '../core/synthface.js';
+import { PhotoFace } from '../core/photoface.js';
 import { renderLayer } from '../render/layers.js';
 import { createSpaceBackdrop } from '../render/space.js';
 import { avatar, go, segmented } from './components.js';
@@ -28,7 +29,10 @@ const SETS = [['thermal', 'uv', 'nir'], ['rppg', 'visible', 'ocular'], ['hyper',
 /** Self-running showcase: a synthetic astronaut rendered through the real layer renderers. */
 function attract() {
   const crew = CREW_BY_ID.vasquez;
-  const face = new SynthFace(synthParams(truthFor(crew, store.day), crew), 42);
+  const params = synthParams(truthFor(crew, store.day), crew);
+  let face = new SynthFace(params, 42);
+  // show the portrait-based feed as soon as the tracker has located the face in it
+  PhotoFace.create(crew.photo, params, 42).then((f) => { face = f; }).catch(() => {});
   const mk = (w, hh) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; return [c, c.getContext('2d', { willReadFrequently: true })]; };
   const [frame, fctx] = mk(640, 480), [small, sctx] = mk(240, 180);
   const wave = new Ring(300), ear = new Ring(240);

@@ -339,3 +339,9 @@ body { overflow-x: clip; }
 body.touring.tour-min #main { padding-bottom: 80px; }
 body.touring.tour-min .toasts { bottom: 76px; }
 @media (max-width: 760px) { .tour.min { flex-direction: row; align-items: center; } .tour-pill { max-width: 46vw; } }
+
+/* ---------- crew portraits */
+.avatar.photo { background-size: 300% auto; background-position: 50% 45%; background-repeat: no-repeat; border-color: rgba(120, 190, 255, 0.4); }
+.mirror::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 64px; background: linear-gradient(rgba(3, 7, 14, 0.78), rgba(3, 7, 14, 0)); pointer-events: none; z-index: 1; }
+.mirror-hud, .mirror-corners { z-index: 2; }
+.mirror.compact::before { height: 34px; }

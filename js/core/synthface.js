@@ -94,8 +94,8 @@ export class SynthFace {
   _slowGap() { const perMin = (this.p.perclosExtra * 0.6) / 1.6; return perMin > 0.05 ? 60 / perMin : 1e9; }
   _yawnGap() { return this.p.yawnRate > 0.05 ? 600 / this.p.yawnRate : 1e9; }
 
-  /** Advance to time t (seconds) and return the FaceGeo for this frame. */
-  step(t) {
+  /** Advance heartbeat, eyelids, yawns, head pose, breathing and gaze to time t (seconds). */
+  _advance(t) {
     const p = this.p, r = this.rand;
     this.t = t;
     while (t >= this.beatStart + this.ibi) { this.beatStart += this.ibi; this.ibi = this._ibi(); }
@@ -135,6 +135,13 @@ export class SynthFace {
     const cy = FH * 0.45 + A * 0.02 * breath;
     const gs = p.gazeSd / Math.SQRT2;
     const gx = 0.03 * Math.sin(0.37 * t) + gauss(r) * gs, gy = 0.02 * Math.sin(0.23 * t + 1) + gauss(r) * gs;
+    return { yaw, pitch, roll, breath, cx, cy, gx, gy };
+  }
+
+  /** Advance to time t (seconds) and return the FaceGeo for this frame. */
+  step(t) {
+    const p = this.p, r = this.rand;
+    const { yaw, pitch, roll, breath, cx, cy, gx, gy } = this._advance(t);
 
     const Y = (yaw * Math.PI) / 180, Pp = (pitch * Math.PI) / 180, Rr = (roll * Math.PI) / 180;
     const cY = Math.cos(Y), sY = Math.sin(Y), cP = Math.cos(Pp), sP = Math.sin(Pp), cR = Math.cos(Rr), sR = Math.sin(Rr);

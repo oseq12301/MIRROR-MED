@@ -8,6 +8,7 @@ import { deriveIndices } from '../analysis/indices.js';
 import { baselineOf } from '../analysis/assess.js';
 import { geoFromLandmarks, meanRGB } from './geometry.js';
 import { SynthFace } from './synthface.js';
+import { PhotoFace } from './photoface.js';
 import { loadTracker } from './tracker.js';
 import { AdvancedSensors } from './sensors.js';
 import { RPPG } from '../signal/rppg.js';
@@ -85,7 +86,10 @@ class Engine extends Emitter {
       }
     }
     if (this.state !== 'starting') { this._closeCamera(); return false; }
-    if (source === 'sim') this.synth = new SynthFace(synthParams(this.truth, crew), hash(crew.id + ':' + store.day));
+    if (source === 'sim') {
+      this.synth = await this._makeSim();
+      if (this.state !== 'starting') return false;
+    }
     this.sensors = new AdvancedSensors(this.truth, store.mission, hash('adv:' + crew.id + ':' + store.day));
     const prior = store.sessions(crewId);
     this.base = { hr: baselineOf('hr', prior, source)?.mean, hrv: baselineOf('hrv', prior, source)?.mean };
@@ -94,6 +98,18 @@ class Engine extends Emitter {
     this.log('sys', `Monitoring started · ${source === 'sim' ? 'simulated crew feed' : 'live camera'}`);
     this._raf = requestAnimationFrame(this._tick);
     return true;
+  }
+
+  /** Simulated feed for the current crew member: their portrait brought to life, or the drawn model if that fails. */
+  async _makeSim() {
+    const params = synthParams(this.truth, this.crew), seed = hash(this.crew.id + ':' + store.day);
+    if (this.crew.photo) {
+      try {
+        const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('portrait feed timed out')), 12000));
+        return await Promise.race([PhotoFace.create(this.crew.photo, params, seed), timeout]);
+      } catch (e) { console.warn('Portrait feed unavailable, using the drawn model:', e.message || e); }
+    }
+    return new SynthFace(params, seed);
   }
 
   /** Give up waiting for the camera and continue with the simulated feed. */
@@ -155,7 +171,12 @@ class Engine extends Emitter {
     // camera: after ten seconds continue with the simulated feed instead of ending empty-handed.
     if (!this.synth && this.faceT === 0 && t > 10) {
       this._closeCamera();
-      this.synth = new SynthFace(synthParams(this.truth, this.crew), hash(this.crew.id + ':' + store.day));
+      // the drawn model can start this very frame; swap in the portrait feed as soon as it is ready
+      const drawn = this.synth = new SynthFace(synthParams(this.truth, this.crew), hash(this.crew.id + ':' + store.day));
+      this._makeSim().then((feed) => {
+        if (this.synth !== drawn || !(feed instanceof PhotoFace)) return;
+        feed.p = drawn.p; this.synth = feed; this.rppg.gap();
+      });
       s.source = 'sim'; this._lost = false;
       this.rppg.gap();
       this.notice = 'No face was found in the camera image. Showing the simulated crew feed instead.';

@@ -167,7 +167,7 @@ function deriveFindings(c) {
   // ---- fatigue
   const fatMembers = ['sleep', 'perclos', 'blinkDur'];
   // Short sleep counts on its own: a rested-looking face can still hide accumulated sleep debt.
-  const eyes = R('perclos') >= 1 || R('blinkDur') >= 1, shortSleep = R('sleep') >= 2;
+  const eyes = R('perclos') >= 1 || R('blinkDur') >= 1, shortSleep = R('sleep') >= 2 && !hot; // fever already explains a bad night
   if (R('fatigueIdx') >= 1 || count(fatMembers) >= 2 || shortSleep) {
     const sev = Math.min(2, count([...fatMembers, 'fatigueIdx']) >= 2 ? Math.max(R('fatigueIdx'), R('perclos'), R('sleep')) : shortSleep ? 2 : 1);
     const extra = [];
