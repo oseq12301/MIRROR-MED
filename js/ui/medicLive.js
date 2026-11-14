@@ -114,13 +114,14 @@ export function medicLive(_, query = {}) {
     buildControls();
     if (st === 'starting') { clear(log); clear(alertBox); }
     if (st === 'idle') head.textContent = 'No session running';
+    if (st === 'running' && engine.notice && !engine.remote) toast(engine.notice, 'warn', 8000);
   };
   const onComplete = (rec) => {
     if (!rec) return;
     toast(`Session complete — report for ${store.crew(rec.crewId).name} is ready.`, 'ok', 6000);
     ctl.prepend(h('button.btn.primary', { onclick: () => go(`#/medic/crew/${rec.crewId}?s=${rec.id}`) }, `Open report: ${store.crew(rec.crewId).code} →`));
   };
-  const offs = [engine.on('frame', onFrame), engine.on('event', addLog), engine.on('alert', onAlert), engine.on('state', onState), engine.on('complete', onComplete)];
+  const offs = [engine.on('frame', onFrame), engine.on('event', addLog), engine.on('alert', onAlert), engine.on('state', onState), engine.on('complete', onComplete), engine.on('notice', (n) => toast(n, 'warn', 8000))];
 
   el.append(
     h('div.page-head',

@@ -127,8 +127,8 @@ export function briefingView({ id }, query = {}) {
       h('div.slide-area', slideEl, dots),
       h('aside.mirror-col',
         h('div.mirror-wrap', mirror.el, overlay),
+        layerRow,
         status, chips, notice,
-        h('div.sub', 'What the sensor array sees'), layerRow,
         h('p.hint', 'Cyan values are measured live from the camera. Violet values come from sensors a laptop does not have and are simulated.'))));
 
   status.append(h('span.pulse-dot'), h('div', h('b', 'Starting sensors…')));

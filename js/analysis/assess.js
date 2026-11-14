@@ -166,15 +166,20 @@ function deriveFindings(c) {
 
   // ---- fatigue
   const fatMembers = ['sleep', 'perclos', 'blinkDur'];
-  if (R('fatigueIdx') >= 1 || count(fatMembers) >= 2) {
-    const sev = Math.min(2, count([...fatMembers, 'fatigueIdx']) >= 2 ? Math.max(R('fatigueIdx'), R('perclos'), R('sleep')) : 1);
+  // Short sleep counts on its own: a rested-looking face can still hide accumulated sleep debt.
+  const eyes = R('perclos') >= 1 || R('blinkDur') >= 1, shortSleep = R('sleep') >= 2;
+  if (R('fatigueIdx') >= 1 || count(fatMembers) >= 2 || shortSleep) {
+    const sev = Math.min(2, count([...fatMembers, 'fatigueIdx']) >= 2 ? Math.max(R('fatigueIdx'), R('perclos'), R('sleep')) : shortSleep ? 2 : 1);
     const extra = [];
     if (s.longClosures) extra.push({ id: 'perclos', text: `${s.longClosures} prolonged eye closure${s.longClosures > 1 ? 's' : ''} (> 0.8 s)`, status: 'attention' });
     if (M('yawns').v) extra.push({ id: 'yawns', text: `${M('yawns').v} yawn${M('yawns').v > 1 ? 's' : ''} during the briefing`, status: 'watch' });
     add({ id: 'fatigue', system: 'fatigue', severity: sev, title: 'Fatigue and sleep debt', risk: 'sleep',
       evidence: [...evs(['fatigueIdx', 'sleep', 'perclos', 'blinkDur', 'blinkRate', 'hrv', 'plr', 'gazeStab']), ...extra],
-      rationale: `Oculomotor drowsiness markers (eyelid closure, blink duration) are elevated${has('sleep') ? ` and last night’s sleep was ${fmt(M('sleep').v, 1)} h` : ''}. ${[trendNote('perclos'), trendNote('sleep')].filter(Boolean).join(' ')} The pattern fits accumulated sleep debt rather than a single bad night.`.trim(),
-      astronaut: { title: 'You are showing signs of fatigue', text: `Your blinks are slower and your eyelids are closing more than usual${has('sleep') ? `, and you slept about ${fmt(M('sleep').v, 1)} hours` : ''}. Tired crew make more mistakes without noticing.`, actions: sev >= 2 ? ['sleep', 'defer', 'nap', 'light', 'caffeine'] : ['sleep', 'light', 'caffeine'] },
+      rationale: `${eyes ? 'Oculomotor drowsiness markers (eyelid closure, blink duration) are elevated' : 'Eyelid and blink measures are still within range'}${has('sleep') ? `${eyes ? ' and' : ', but'} last night’s sleep was ${fmt(M('sleep').v, 1)} h` : ''}.${[trendNote('perclos'), trendNote('sleep')].filter(Boolean).join(' ')} The pattern fits accumulated sleep debt rather than a single bad night.`.trim(),
+      astronaut: { title: 'You are showing signs of fatigue', text: eyes
+        ? `Your blinks are slower and your eyelids are closing more than usual${has('sleep') ? `, and you slept about ${fmt(M('sleep').v, 1)} hours` : ''}. Tired crew make more mistakes without noticing.`
+        : `You slept about ${fmt(M('sleep').v, 1)} hours, and your sleep has been getting shorter. Your eyes do not show it yet, but sleep debt builds quietly.`,
+        actions: sev >= 2 && eyes ? ['sleep', 'defer', 'nap', 'light', 'caffeine'] : ['sleep', 'light', 'caffeine'] },
       medic: { followUps: ['cognition', 'actigraphy'], note: sev >= 2 ? 'Clear for safety-critical tasks only after a PVT check. Discuss schedule relief and sleep-shift plan with the commander and flight surgeon.' : 'Reinforce sleep hygiene; re-check at the next briefing.' } });
   }
 

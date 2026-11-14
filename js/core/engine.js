@@ -151,6 +151,17 @@ class Engine extends Emitter {
       }
     }
     if (fresh) this._process(t, geo);
+    // A camera that never shows a face (covered lens, empty seat, wrong device) is as good as no
+    // camera: after ten seconds continue with the simulated feed instead of ending empty-handed.
+    if (!this.synth && this.faceT === 0 && t > 10) {
+      this._closeCamera();
+      this.synth = new SynthFace(synthParams(this.truth, this.crew), hash(this.crew.id + ':' + store.day));
+      s.source = 'sim'; this._lost = false;
+      this.rppg.gap();
+      this.notice = 'No face was found in the camera image. Showing the simulated crew feed instead.';
+      this.log('warn', this.notice);
+      this.emit('notice', this.notice);
+    }
     if (t >= s.durationSec) this._finish();
   }
 

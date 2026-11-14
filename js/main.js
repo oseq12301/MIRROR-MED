@@ -11,6 +11,7 @@ import { astroReport } from './ui/astroReport.js';
 import { medicOverview } from './ui/medicOverview.js';
 import { medicLive } from './ui/medicLive.js';
 import { medicCrew } from './ui/medicCrew.js';
+import { tour } from './ui/tour.js';
 
 const ROUTES = [
   [/^\/?$/, () => launchView()],
@@ -44,10 +45,12 @@ function route() {
   shell.setRole(current.role);
   shell.main.append(current.el);
   window.scrollTo(0, 0);
+  tour.sync(location.hash);
 }
 
 window.addEventListener('hashchange', route);
 initSync();
+tour.mount();
 route();
 
 // handle for the automated checks and for poking around in the console

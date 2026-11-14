@@ -27,7 +27,15 @@ Any other static server works too, e.g. `python -m http.server 8137` or `npx ser
 The face-tracking model and its WebAssembly runtime are stored in `vendor/mediapipe/`, so the station
 works with no internet connection.
 
-## Five-minute demo script
+## Demo
+
+Press **Start guided demo** on the start screen. A bar at the bottom of every screen explains what you
+are looking at, what to try, and takes you to the next of five parts (briefing → astronaut summary →
+crew board → detailed report → live sensor array). The demo asks for your camera so you see your own
+pulse and face mesh; if you decline or no camera is found it switches to the simulated crew feed by
+itself. Any step can be opened directly.
+
+The same walk-through by hand:
 
 1. **Launch screen** → pick *Simulated crew feed* (or keep *Live camera* to use your own face).
 2. **Astronaut → Marcus Okafor → Start daily briefing.** Nothing else to click. The briefing plays on
