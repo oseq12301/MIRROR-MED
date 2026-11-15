@@ -12,7 +12,7 @@ import { go, segmented, srcTag, toast } from './components.js';
 const GROUPS = [
   ['Vital signs', ['hr', 'hrv', 'rr', 'spo2', 'coreTemp', 'sbp']],
   ['Eyes', ['blinkRate', 'perclos', 'blinkDur', 'pupil', 'gazeStab', 'plr']],
-  ['Fatigue · stress · affect', ['fatigueIdx', 'stressIdx', 'valence', 'tension', 'noseDT', 'headMotion']],
+  ['Fatigue · stress · affect', ['fatigueIdx', 'stressIdx', 'valence', 'expressivity', 'smile', 'tension', 'noseDT', 'headMotion']],
   ['Tissue · skin · fluid', ['sto2', 'perfIdx', 'hydration', 'dermal', 'edema', 'asym']],
 ];
 

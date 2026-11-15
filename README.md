@@ -52,8 +52,9 @@ The same walk-through by hand:
 Two-screen demo: open the app in two windows. Run the briefing in one and open
 *Medical Officer → Live sensor array* in the other — it follows the session in real time.
 
-The four seeded crew members carry scripted stories: Vasquez is nominal, Okafor accumulates sleep debt,
-Tanaka shows a slow headward fluid shift (SANS watch), Novak develops an acute infection.
+The five seeded crew members carry scripted stories: Vasquez is nominal, Okafor accumulates sleep debt,
+Tanaka shows a slow headward fluid shift (SANS watch), Novak develops an acute infection, and Reyes's
+mood slides slowly over more than two weeks.
 *Guest Subject* starts empty and builds a baseline from your own sessions.
 
 ## What is real and what is simulated
@@ -83,7 +84,12 @@ by exactly the same pipeline as a real camera, which also makes it the end-to-en
    alarm fatigue down.
 3. **Data quality is part of the result.** Low-confidence signals are reported as "no data", not judged.
 4. **Autonomy.** Escalation advice depends on the communication delay of the mission profile.
-5. **Linked to NASA HRP.** Each finding names the Human Research Program risk it relates to and suggests
+5. **Patterns across days.** `js/analysis/wellbeing.js` counts, over the last 10–14 days, on how many
+   days several markers were off the person's own earlier norm. That is how accumulating fatigue and
+   sustained low-mood signs (flatter expression, fewer smiles, slower movement, shorter sleep) are
+   found when no single day looks alarming. It is screening, not diagnosis: the output is a prompt for
+   a private conversation and a validated questionnaire.
+6. **Linked to NASA HRP.** Each finding names the Human Research Program risk it relates to and suggests
    follow-up exams with real hardware classes (OCT, ultrasound, ECG, cognition test …).
 
 Reference ranges in `js/data/metrics.js` are indicative values for healthy adults, not flight rules.
@@ -116,7 +122,7 @@ docs/                   challenge text and resource summary
 
 ## Tests
 
-Open **http://localhost:8137/tests/** — 22 tests run in the browser: signal processing, the complete
+Open **http://localhost:8137/tests/** — 26 tests run in the browser: signal processing, the complete
 pixels-to-measurements pipeline on the synthetic feed, and the assessment logic for each scenario.
 
 Headless run (needs a JDK and Chrome): `tools\check.cmd`

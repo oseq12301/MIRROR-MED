@@ -6,7 +6,7 @@
 // A still photo cannot change its facial geometry, so the few quantities a scenario needs to
 // control (face width for edema, mouth droop for asymmetry, expression) are applied to the
 // landmark anchors numerically. Everything from this feed is, and is labelled as, simulated.
-import { clamp, gauss } from '../util.js';
+import { clamp } from '../util.js';
 import { geoFromLandmarks } from './geometry.js';
 import { SynthFace } from './synthface.js';
 import { loadTracker } from './tracker.js';
@@ -65,7 +65,7 @@ export class PhotoFace extends SynthFace {
   }
 
   step(t) {
-    const p = this.p, r = this.rand, m = this._advance(t), b = this.base, n = b.length / 3;
+    const p = this.p, m = this._advance(t), b = this.base, n = b.length / 3;
     const roll = (m.roll * Math.PI) / 180, sc = OVERSCAN * (1 + 0.004 * m.breath), cos = Math.cos(roll) * sc, sin = Math.sin(roll) * sc;
     const dx = m.yaw * 0.9 + 3 * Math.sin(0.19 * t), dy = m.pitch * 0.7 + 0.024 * this.iod0 * m.breath, c = this.c0;
     this.tf = { roll, sc, dx, dy };
@@ -92,8 +92,7 @@ export class PhotoFace extends SynthFace {
     // scripted quantities a still image cannot express
     const a = g.a, dot = (u, v) => u[0] * v[0] + u[1] * v[1], along = (pt, v, d) => [pt[0] + v[0] * d, pt[1] + v[1] * d];
     g.pose = { yaw: m.yaw, pitch: m.pitch, roll: m.roll };
-    const bn = () => gauss(r) * 0.015;
-    g.blend = { smile: Math.max(0, p.smile + bn()), frown: Math.max(0, -p.smile + bn()), browDown: clamp(p.tension + bn()), browUp: 0, jawOpen: this.jaw, mouthPress: clamp(p.tension + bn()), squint: clamp(p.tension + bn()) };
+    g.blend = this._blend();
     if (this.jaw > 0) g.mar = Math.max(g.mar, this.jaw * 0.6);
     const mid = [(a.sideL[0] + a.sideR[0]) / 2, (a.sideL[1] + a.sideR[1]) / 2], half = (((p.halfWidth * 200) / 0.84 / 100) * g.iod) / 2;
     a.sideL = along(mid, g.ex, -half); a.sideR = along(mid, g.ex, half);

@@ -99,6 +99,7 @@ for (const id of ['vasquez', 'okafor', 'novak']) {
       near(oc.blinkRate, truth.blinkRate, 3.5, 'blink/min'), near(oc.blinkDur, truth.blinkDur, 45, 'blink ms'), near(oc.perclos, truth.perclos, 3.5, 'PERCLOS'),
       near(oc.stability, truth.gazeStab, 5, 'gaze'), near(f.headMotion, truth.headMotion, 0.5, 'sway'), near(f.asym, truth.asym, 0.5, 'asym'),
       near(f.edema, truth.edema, 2.5, 'edema'), near(f.valence, truth.valence, 5, 'affect'), near(f.tension, truth.tension, 5, 'tension'),
+      near(f.expressivity, truth.expressivity, 8, 'expressivity'), near(f.smile, truth.smile, 5, 'smile %'),
     ].join(' · ');
   });
 }
@@ -168,6 +169,49 @@ test('Hypoxia is critical and triggers immediate evaluation', () => {
   ok(a.escalation.level === 'surgeon', 'immediate escalation');
   return 'critical';
 });
+// ---------------------------------------------------------------- patterns across days
+
+const pattern = (a, id) => a.wellbeing.patterns.find((p) => p.id === id);
+test('Mood sliding over two weeks is recognised as a sustained pattern — as screening, not diagnosis', () => {
+  const { crew, ses, a } = assessToday('reyes');
+  const p = pattern(a, 'mood'), f = a.findings.find((x) => x.id === 'mood');
+  ok(p.level === 'sustained', `expected sustained, got ${p.level} (${p.days}/${p.observed} days)`);
+  ok(f && f.severity === 2, `mood finding should need attention; findings: ${a.findings.map((x) => x.id + ':' + x.severity)}`);
+  ok(f.medic.followUps.includes('phq') && f.medic.followUps.includes('pmc'), 'questionnaire and private conference should be suggested');
+  ok(/not a diagnosis/i.test(f.rationale), 'the medical text must say it is not a diagnosis');
+  const text = JSON.stringify(astronautReport(crew, ses, a));
+  ok(!/depress|diagnos|disorder/i.test(text), 'the astronaut must not be given a clinical label');
+  ok(!a.findings.some((x) => x.id === 'isolated'), 'mood markers should be explained by the pattern, not listed as stray readings');
+  return `${p.days}/${p.observed} days · markers: ${p.markers.filter((m) => m.flagged).map((m) => m.id + ' ' + m.flagged).join(', ')}`;
+});
+test('The mood pattern is absent a week into the slide and emerging before it is sustained', () => {
+  const crew = CREW_BY_ID.reyes, mission = { ...MISSIONS.iss, day: MISSION_DAY_0 };
+  const levelOn = (day) => {
+    const ses = todaySession(crew, day);
+    return pattern(assess(crew, ses, seedSessions(crew, day), mission), 'mood').level;
+  };
+  const seq = [128, 134, 142].map(levelOn);
+  ok(seq[0] === 'none', `day 128 should show no pattern yet, got ${seq[0]}`);
+  ok(seq[1] !== 'none', `day 134 should show at least an emerging pattern, got ${seq[1]}`);
+  ok(seq[2] === 'sustained', `day 142 should be sustained, got ${seq[2]}`);
+  return seq.join(' → ');
+});
+test('Sleep-debt scenario shows accumulating fatigue across days, and no mood pattern', () => {
+  const { a } = assessToday('okafor');
+  ok(pattern(a, 'fatigue').level === 'sustained', `fatigue pattern: ${pattern(a, 'fatigue').level}`);
+  ok(pattern(a, 'mood').level === 'none', `tiredness must not be read as low mood, got ${pattern(a, 'mood').level}`);
+  return `fatigue on ${pattern(a, 'fatigue').days}/${pattern(a, 'fatigue').observed} days`;
+});
+test('Healthy crew member: no pattern, even with one bad day in the window', () => {
+  const crew = CREW_BY_ID.vasquez, ses = todaySession(crew), hist = seedSessions(crew);
+  const bad = hist[hist.length - 3].metrics;
+  bad.valence.v -= 25; bad.expressivity.v -= 30; bad.smile.v = 0; bad.sleep.v = 4.8; bad.perclos.v += 12; bad.blinkDur.v += 150;
+  const a = assess(crew, ses, hist, { ...MISSIONS.iss, day: MISSION_DAY_0 });
+  for (const p of a.wellbeing.patterns) ok(p.level === 'none', `${p.id} should be none, got ${p.level} (${p.days} days)`);
+  ok(a.overall === 'nominal', `overall ${a.overall}`);
+  return a.wellbeing.patterns.map((p) => `${p.id} ${p.days}d`).join(' · ');
+});
+
 test('A live alert during the session is not averaged away', () => {
   const crew = CREW_BY_ID.vasquez, ses = todaySession(crew);
   ses.metrics.spo2.v = 95.5; // session average looks fine…

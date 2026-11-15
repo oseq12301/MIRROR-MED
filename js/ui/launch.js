@@ -22,7 +22,7 @@ const STEP_BLURB = {
   report: 'Findings with reasoning, every measurement, 30-day trends, follow-up orders.',
   live: 'All eight imaging layers on one face in real time, plus a simulated emergency.',
 };
-const STORY = { nominal: 'healthy', fatigue: 'sleep debt story', fluid: 'fluid shift story', infection: 'early infection story' };
+const STORY = { nominal: 'healthy', fatigue: 'sleep debt story', fluid: 'fluid shift story', infection: 'early infection story', lowmood: 'low mood over weeks' };
 // what each of the three hero screens cycles through (never the same layer twice at one moment)
 const SETS = [['thermal', 'uv', 'nir'], ['rppg', 'visible', 'ocular'], ['hyper', 'depth', 'visible']];
 

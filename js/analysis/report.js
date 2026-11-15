@@ -36,7 +36,8 @@ export function astronautReport(crew, session, a) {
   const observations = a.findings.slice(0, 4).map((f) => ({
     id: f.id, system: f.system, status: ['nominal', 'watch', 'attention', 'critical'][f.severity],
     title: f.astronaut.title, text: f.astronaut.text,
-    how: f.evidence.slice(0, 3).map((e) => METRICS[e.id]?.desc).filter((x, i, arr) => x && arr.indexOf(x) === i),
+    // metric descriptions carry technical abbreviations in brackets for the medical view; drop them here
+    how: f.evidence.slice(0, 3).map((e) => METRICS[e.id]?.desc?.replace(/\s*\([^)]*[A-Z]{3,}[^)]*\)/g, '')).filter((x, i, arr) => x && arr.indexOf(x) === i),
   }));
   if (!observations.length) {
     observations.push({ id: 'ok', system: 'cardio', status: 'nominal', title: 'Steady heart, breathing and oxygen', text: 'Your vital signs match your personal baseline.', how: [] });

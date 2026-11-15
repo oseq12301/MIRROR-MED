@@ -4,7 +4,7 @@ import { Emitter, uid } from './util.js';
 import { CREW, CREW_BY_ID, MISSION_DAY_0, seedSessions } from './data/crew.js';
 import { MISSIONS } from './data/metrics.js';
 
-const KEY = 'mirror-med/v4';
+const KEY = 'mirror-med/v5';
 
 function freshState() {
   const now = Date.now();
@@ -18,7 +18,7 @@ function freshState() {
   notes.tanaka.push({ id: uid('n'), ts: now - 5 * 86400000, day: MISSION_DAY_0 - 5, author: 'CMO', text: 'Facial edema index trending up for a week. No visual complaints. Continue monitoring; consider OCT if the trend persists.' });
   notes.okafor.push({ id: uid('n'), ts: now - 2 * 86400000, day: MISSION_DAY_0 - 2, author: 'CMO', text: 'Sleep shifted for cargo vehicle docking ops. Reports difficulty falling asleep.' });
   return {
-    version: 4,
+    version: 5,
     mission: { profile: 'iss', day: MISSION_DAY_0 },
     settings: { source: 'camera', briefingSec: 60, autoCycle: true },
     sessions, game, notes, orders, escalations: [],
@@ -38,7 +38,7 @@ class Store extends Emitter {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s.version === 4) return s;
+        if (s.version === 5) return s;
       }
     } catch (e) { console.warn('State load failed, reseeding', e); }
     const s = freshState();

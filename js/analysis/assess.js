@@ -8,6 +8,7 @@ import { clamp, fmt, linreg, mean, signed, std } from '../util.js';
 import { METRICS, METRIC_IDS, rankOf, statusFromRank, SYSTEMS } from '../data/metrics.js';
 import { RISKS } from '../data/knowledge.js';
 import { store } from '../store.js';
+import { wellbeing } from './wellbeing.js';
 
 const MIN_Q = 0.35;
 const srcClass = (s) => (s === 'camera' ? 'camera' : 'synthetic');
@@ -89,7 +90,7 @@ export function assess(crew, session, prior, mission) {
     return { id: sys.id, name: sys.name, status: rank < 0 ? 'nodata' : statusFromRank(rank), score, measured: ms.length };
   });
 
-  const ctx = { crew, session, mission, metrics, covered: new Set() };
+  const ctx = { crew, session, mission, metrics, covered: new Set(), wellbeing: wellbeing([...prior, session]) };
   const findings = deriveFindings(ctx).sort((a, b) => b.severity - a.severity);
   const overallRank = findings.reduce((a, f) => Math.max(a, f.severity), 0);
   const readiness = Math.round(clamp(100 - 0.5 * systems.reduce((a, s) => a + (s.score == null ? 0 : 100 - s.score), 0), 5, 100));
@@ -104,7 +105,7 @@ export function assess(crew, session, prior, mission) {
 
   return {
     overall: statusFromRank(overallRank), overallRank, readiness, metrics, systems, findings, quality,
-    escalation: escalationFor(overallRank, mission),
+    escalation: escalationFor(overallRank, mission), wellbeing: ctx.wellbeing,
     counts: {
       measured: measured.length, nominal: measured.filter((id) => metrics[id].status === 'nominal').length,
       flagged: measured.filter((id) => rankOf(metrics[id].status) >= 1).length, nodata: METRIC_IDS.length - measured.length - 1,
@@ -246,6 +247,49 @@ function deriveFindings(c) {
       rationale: 'Elevated CO₂ causes headache and reduced cognitive performance and is discussed as a contributor to SANS.',
       astronaut: { title: 'The air here has more CO₂ than ideal', text: 'Move closer to a ventilation outlet and report any headache.', actions: ['oxygen'] },
       medic: { followUps: ['cabin'], note: 'Check scrubber status with flight control.' } });
+  }
+
+  // ---- patterns that only exist across many days (see wellbeing.js). Screening, not diagnosis.
+  const wb = Object.fromEntries((c.wellbeing?.patterns || []).map((p) => [p.id, p]));
+  const dayText = (p) => `on ${p.days} of the last ${p.observed} days`;
+  const markerEv = (p) => p.markers.filter((m) => m.flagged > 0).map((m) => {
+    c.covered.add(m.id);
+    return { id: m.id, text: `${METRICS[m.id].abbr} ${m.dir === 'low' ? 'below' : 'above'} personal norm on ${m.flagged} of ${p.observed} days`, status: m.flagged >= p.emerging ? 'attention' : 'watch' };
+  });
+  const mood = wb.mood;
+  if (mood && mood.level !== 'none') {
+    const sustained = mood.level === 'sustained';
+    add({ id: 'mood', system: 'behavior', severity: sustained ? 2 : 1, risk: 'behavior',
+      title: sustained ? 'Sustained low-mood signs — two-week pattern' : 'Early low-mood signs over several days',
+      evidence: markerEv(mood),
+      rationale: `Several mood-related markers have been on the wrong side of this crew member’s own norm ${dayText(mood)}. ${mood.what} No single session stands out — the signal is the persistence. This is a screening result, not a diagnosis: facial expression is an indirect and imperfect indicator of mood.`,
+      astronaut: { title: sustained ? 'You have seemed flatter than usual for a while' : 'You have seemed a little flatter lately',
+        text: `Over the past ${sustained ? 'two weeks' : 'several days'} your face has been less animated and you have smiled less than is usual for you. That is common on a long mission and nothing to be ashamed of — it is simply worth talking about early.`,
+        actions: ['talk', 'family', 'exercise', 'light'] },
+      medic: { followUps: ['pmc', 'phq', 'actigraphy'], note: 'Screening signal only. Recommend a private check-in and a validated mood questionnaire before drawing any conclusion. Review workload, sleep and contact with home.' } });
+  }
+  const fat = wb.fatigue, fatF = out.find((f) => f.id === 'fatigue');
+  if (fat && fat.level !== 'none' && !hot) { // a few bad nights during a fever are part of the illness
+    if (fatF) fatF.rationale += ` Across days: fatigue markers were elevated ${dayText(fat)} (${fat.level} pattern).`;
+    else {
+      add({ id: 'fatigue-trend', system: 'fatigue', severity: 1, title: 'Fatigue signs keep recurring', risk: 'sleep',
+        evidence: markerEv(fat),
+        rationale: `Today’s session is unremarkable, but fatigue markers were elevated ${dayText(fat)}. ${fat.what}`,
+        astronaut: { title: 'Tiredness keeps coming back', text: 'You looked rested today, but on several recent days your eyes showed signs of tiredness. A steady sleep routine helps more than one long night.', actions: ['sleep', 'light', 'caffeine'] },
+        medic: { followUps: ['actigraphy', 'cognition'], note: 'Review the sleep schedule of the last ten days.' } });
+    }
+  }
+  const str = wb.stress, strF = out.find((f) => f.id === 'stress');
+  // fever, sleep debt and low mood all move the same autonomic markers; do not report them twice as "stress"
+  if (str && str.level !== 'none' && !out.some((f) => ['febrile', 'fatigue', 'mood'].includes(f.id))) {
+    if (strF) strF.rationale += ` Across days: stress markers were elevated ${dayText(str)} (${str.level} pattern).`;
+    else {
+      add({ id: 'stress-trend', system: 'behavior', severity: 1, title: 'Stress markers elevated on most recent days', risk: 'behavior',
+        evidence: markerEv(str),
+        rationale: `Today’s session is unremarkable, but stress markers were elevated ${dayText(str)}. ${str.what}`,
+        astronaut: { title: 'You have been running tense lately', text: 'On several recent days your body showed signs of stress. Small daily resets work better than waiting for a day off.', actions: ['breathing', 'exercise', 'workload'] },
+        medic: { followUps: ['pmc'], note: 'Check in on workload and recent events.' } });
+    }
   }
 
   // ---- anything that no pattern explained. A lone deviation from baseline is only a "watch":

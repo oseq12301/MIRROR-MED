@@ -18,16 +18,31 @@ export const edemaIndex = (geo) => (100 * Math.hypot(geo.a.sideR[0] - geo.a.side
 export const valenceOf = (b) => clamp(50 + 60 * b.smile - 70 * b.frown - 25 * b.browDown, 0, 100);
 export const tensionOf = (b) => clamp(100 * (0.55 * b.browDown + 0.25 * b.mouthPress + 0.2 * b.squint), 0, 100);
 
+/** Expression movement (summed channel change per second) that maps to an expressivity of 100. */
+export const EXPRESSIVE_RATE = 0.5;
+
 export class Facial {
   constructor() {
     this.pose = { yaw: 0, pitch: 0, roll: 0 }; this.headMotion = NaN; this.motionNow = 0;
     this.asym = NaN; this.edema = NaN; this.valence = NaN; this.tension = NaN; this.yawns = 0; this.mar = 0;
     this.s = { motion: [], asym: [], edema: [], valence: [], tension: [] };
     this._lastT = -1; this._sp = null; this._yawnStart = -1; this._acc = 0; this.events = [];
+    // facial animation: how much the expression moves, and how often it breaks into a smile
+    this.expressivity = NaN; this.smile = NaN;
+    this._ema = null; this._act = 0; this._actT = 0; this._smiles = []; this._sT = 0;
+  }
+  /** Share of the session spent smiling: time clearly above this person's own resting expression. */
+  _smileShare() {
+    if (this._smiles.length < 30) return NaN;
+    const rest = median(this._smiles);
+    let k = 0;
+    for (const v of this._smiles) if (v > rest + 0.2) k++;
+    return (100 * k) / this._smiles.length;
   }
   finals() {
     const med = (a) => (a.length ? median(a) : NaN);
-    return { headMotion: med(this.s.motion), asym: med(this.s.asym), edema: med(this.s.edema), valence: med(this.s.valence), tension: med(this.s.tension), yawns: this.yawns };
+    return { headMotion: med(this.s.motion), asym: med(this.s.asym), edema: med(this.s.edema), valence: med(this.s.valence), tension: med(this.s.tension), yawns: this.yawns,
+      expressivity: this.expressivity, smile: this._smileShare() };
   }
   push(t, geo) {
     const dt = this._lastT < 0 ? 0 : Math.min(0.2, t - this._lastT);
@@ -46,6 +61,18 @@ export class Facial {
     const ema = (cur, v, a = 0.08) => (Number.isNaN(cur) ? v : cur + (v - cur) * a);
     this.valence = ema(this.valence, valenceOf(b));
     this.tension = ema(this.tension, tensionOf(b));
+    // Expressivity: total movement of the expression channels per second. Each channel is smoothed
+    // first so tracker jitter does not count as movement. A flat, unchanging face scores near zero.
+    const ch = [b.smile, b.frown, b.browDown, b.browUp, b.jawOpen, b.mouthPress, b.squint];
+    if (!this._ema) this._ema = ch.slice();
+    else if (dt > 0) {
+      const k = 1 - Math.exp(-dt / 0.3);
+      for (let i = 0; i < ch.length; i++) { const n = this._ema[i] + (ch[i] - this._ema[i]) * k; this._act += Math.abs(n - this._ema[i]); this._ema[i] = n; }
+      this._actT += dt;
+      if (this._actT > 3) this.expressivity = clamp((100 * (this._act / this._actT)) / EXPRESSIVE_RATE, 0, 100);
+    }
+    this._sT += dt;
+    if (this._sT >= 0.1) { this._sT = 0; this._smiles.push(b.smile); if (this._smiles.length % 10 === 0) this.smile = this._smileShare(); }
     const frontal = Math.abs(geo.pose.yaw) < 12 && Math.abs(geo.pose.roll) < 15;
     if (frontal) { this.asym = ema(this.asym, asymmetry(geo), 0.05); this.edema = ema(this.edema, edemaIndex(geo), 0.05); }
     // yawn: mouth wide open for more than 1.2 s

@@ -87,12 +87,24 @@ export class SynthFace {
     this.nextBlink = 0.6 + this.rand() * 1.5;
     this.nextSlow = this._slowGap() * (0.25 + this.rand() * 0.5);
     this.nextYawn = this._yawnGap() * (0.3 + this.rand() * 0.5);
+    this.smEv = null; this.smileEnv = 0; this.nextSmile = this._smileGap() * (0.2 + this.rand() * 0.6);
     this.ph = [this.rand() * TAU, this.rand() * TAU, this.rand() * TAU, this.rand() * TAU];
     this.s = null;
   }
   _ibi() { return clamp(60 / this.p.hr + gauss(this.rand) * (this.p.rmssd / 1000 / Math.SQRT2), 0.3, 1.8); }
   _slowGap() { const perMin = (this.p.perclosExtra * 0.6) / 1.6; return perMin > 0.05 ? 60 / perMin : 1e9; }
   _yawnGap() { return this.p.yawnRate > 0.05 ? 600 / this.p.yawnRate : 1e9; }
+  /** Seconds between smiles so that the scripted share of the session is spent smiling (1.76 s count per smile). */
+  _smileGap() { return this.p.smileFrac > 0.004 ? 1.76 / this.p.smileFrac : 1e9; }
+  /**
+   * Expression channels for this instant. Smiles add to the resting mouth shape; a slow brow
+   * movement carries the rest of the scripted facial animation (see Facial.expressivity).
+   */
+  _blend() {
+    const p = this.p, s = p.smile + 0.5 * this.smileEnv, tn = clamp(p.tension);
+    const brow = Math.max(0, ((p.exprRate || 0) - (p.smileFrac || 0) / 1.76) / 0.905);
+    return { smile: Math.max(0, s), frown: Math.max(0, -s), browDown: tn, browUp: brow * (1 + Math.sin(1.5708 * this.t)), jawOpen: this.jaw, mouthPress: tn, squint: tn };
+  }
 
   /** Advance heartbeat, eyelids, yawns, head pose, breathing and gaze to time t (seconds). */
   _advance(t) {
@@ -117,6 +129,13 @@ export class SynthFace {
       }
       else this.closure = u < 0.3 ? u / 0.3 : u < 0.55 ? 1 : (1 - u) / 0.45;
     }
+    // smiles: short bursts above the resting expression
+    if (!this.smEv && t >= this.nextSmile) { this.smEv = { t0: t }; this.nextSmile = t + this._smileGap() * (0.7 + r() * 0.6); }
+    if (this.smEv) {
+      const u = t - this.smEv.t0;
+      this.smileEnv = u < 0.3 ? u / 0.3 : u < 1.7 ? 1 : u < 2 ? (2 - u) / 0.3 : 0;
+      if (u >= 2) this.smEv = null;
+    } else this.smileEnv = 0;
     // yawns
     if (!this.jawEv && t >= this.nextYawn) { this.jawEv = { t0: t }; this.nextYawn = t + this._yawnGap() * (0.7 + r() * 0.6); }
     if (this.jawEv) {
@@ -164,7 +183,7 @@ export class SynthFace {
     };
     const eL = eye(-1), eR = eye(1);
     const iris = (sx) => { const c = G(sx * EX + gx * 2 * EW, EY + gy * 2 * EW, EZ); return { x: c[0], y: c[1], r: 0.088 * A }; };
-    const smile = p.smile, mouthY = (x) => MY - 0.07 * smile * (x / 0.3) ** 2;
+    const smile = p.smile + 0.5 * this.smileEnv, mouthY = (x) => MY - 0.07 * smile * (x / 0.3) ** 2;
     const lipsO = [], lipsI = [], up = [], lo = [], upI = [], loI = [];
     for (let k = 0; k <= 10; k++) {
       const x = -0.3 + 0.06 * k, e = 1 - (x / 0.3) ** 2, y0 = mouthY(x) + (x > 0 ? p.droop * (x / 0.3) : 0);
@@ -197,10 +216,7 @@ export class SynthFace {
         lipTop: G(0, MY - 0.004, 0.4), lipBot: G(0, MY + 0.004 + this.jaw * 0.36, 0.4),
         sideL: G(-W, 0.1, 0), sideR: G(W, 0.1, 0), browL: G(-EX, browY - 0.05, 0.32), browR: G(EX, browY - 0.05, 0.32),
       },
-      blend: {
-        smile: Math.max(0, smile + bn()), frown: Math.max(0, -smile + bn()), browDown: clamp(p.tension + bn()), browUp: 0,
-        jawOpen: this.jaw, mouthPress: clamp(p.tension + bn()), squint: clamp(p.tension + bn()),
-      },
+      blend: this._blend(),
       pose: { yaw, pitch, roll },
     });
     this.s = { cx, cy, roll: Rr, breath, G, W, geo, cY };

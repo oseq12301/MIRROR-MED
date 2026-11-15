@@ -90,6 +90,28 @@ export function medicCrew({ id }, query = {}) {
           h('details', h('summary', 'What the astronaut was told'), h('p', h('b', f.astronaut.title), ' — ', f.astronaut.text)));
       })) : h('p.ok-line', '✓ No pattern of concern. Individual signals are within reference ranges and personal baseline.')));
 
+    // ------------------------------------------------ well-being over time (patterns across days)
+    const wb = a.wellbeing;
+    if (wb?.ready) {
+      const LV = { none: ['nominal', 'NO PATTERN'], emerging: ['watch', 'EMERGING'], sustained: ['attention', 'SUSTAINED'] };
+      const ORDER = { mood: ['pmc', 'phq'], fatigue: ['actigraphy', 'cognition'], stress: ['pmc'] };
+      const showTrend = (mid) => { metric = mid; render(); document.getElementById('trend')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+      el.append(panel([h('h3', 'Well-being over time'), h('span.muted', 'patterns across days · screening, not a diagnosis')],
+        h('div.wb', ...wb.patterns.filter((p) => p.ready).map((p) => h('div.wb-row', { class: 'wb-' + p.level },
+          h('div.wb-head', h('b', p.name), pill(LV[p.level][0], LV[p.level][1]),
+            h('div.muted', p.level === 'none' ? `No pattern in the last ${p.observed} days` : `Present on ${p.days} of the last ${p.observed} days`)),
+          h('div.wb-strip', ...p.strip.map((d) => h('span', {
+            class: d.nodata ? 'nd' : d.hit ? 'hit' : d.n ? 'one' : 'ok',
+            title: `MD ${d.day}: ${d.nodata ? 'no data' : d.hits.length ? d.hits.map((x) => METRICS[x].abbr).join(', ') + ' off personal norm' : 'all markers normal'}`,
+          }, String(d.day).slice(-2)))),
+          h('div.wb-side',
+            h('div.chips', ...p.markers.map((mk) => h('button.echip', { class: mk.flagged >= p.emerging ? 's-attention' : mk.flagged ? 's-watch' : 's-nominal', title: 'Show trend', onclick: () => showTrend(mk.id) },
+              `${METRICS[mk.id].abbr} ${mk.dir === 'low' ? '↓' : '↑'} ${mk.flagged}/${p.observed} d`))),
+            p.level !== 'none' ? h('div.row.wrap', ...ORDER[p.id].map((x) => h('button.btn.sm', { disabled: isOrdered(x), onclick: () => { store.addOrder(id, x, p.name, ses.id); toast(`Ordered: ${EXAMS[x].name}`, 'ok'); } },
+              isOrdered(x) ? `✓ ${EXAMS[x].name}` : `+ ${EXAMS[x].name}`))) : null)))),
+        h('p.hint', 'Each square is one mission day: orange = several markers off this person’s own norm that day, yellow = one marker, green = none. A pattern needs many such days; one bad day never counts. Facial signals are indirect indicators of mood — a reason to talk, not a conclusion.')));
+    }
+
     // ------------------------------------------------ measurement table
     const table = h('table.mtable',
       h('thead', h('tr', ...['Signal', 'Value', 'Personal baseline', 'Δ', 'Reference', 'Status', 'Source', 'Quality', '14 days'].map((x) => h('th', x)))));
@@ -124,7 +146,7 @@ export function medicCrew({ id }, query = {}) {
     charts.push(chart);
     el.append(h('section.panel', { id: 'trend' },
       h('div.panel-h', h('h3', `Trend · ${d.name}`), srcTag(d.source), h('span.muted', 'shaded band: personal baseline ± 2σ · dashed: reference range')),
-      h('div.trend-pick', ...['hr', 'hrv', 'rr', 'spo2', 'coreTemp', 'sleep', 'perclos', 'blinkDur', 'fatigueIdx', 'stressIdx', 'edema', 'hydration', 'plr', 'sbp'].map((mid) =>
+      h('div.trend-pick', ...['hr', 'hrv', 'rr', 'spo2', 'coreTemp', 'sleep', 'perclos', 'blinkDur', 'fatigueIdx', 'stressIdx', 'valence', 'expressivity', 'smile', 'edema', 'hydration', 'plr', 'sbp'].map((mid) =>
         h('button', { class: 'tp' + (mid === metric ? ' on' : ''), onclick: () => { metric = mid; render(); } }, dot(a.metrics[mid].status), METRICS[mid].abbr))),
       chart,
       h('div.trend-note', h('p', h('b', 'What it is: '), d.desc), h('p', h('b', 'Why it matters in spaceflight: '), d.space))));

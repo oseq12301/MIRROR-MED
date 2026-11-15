@@ -226,7 +226,7 @@ class Engine extends Emitter {
       hr: rp.hr, hrConf: rp.conf, pulse: rp.pulse, hrv: rp.rmssd, rr: this.resp.rate, rrConf: this.resp.conf,
       ear: o.ear, earL: geo?.earL, earR: geo?.earR, earRef: o.ref, closed: o.closed, openness: o.openness, blinks: o.blinks,
       blinkRate: o.blinkRate, blinkDur: o.blinkDur, perclos: o.perclos, gx: o.gx, gy: o.gy, gazeStab: o.gazeStab,
-      pose: f.pose, headMotion: f.headMotion, asym: f.asym, edema: f.edema, valence: f.valence, tension: f.tension, yawns: f.yawns, mar: f.mar,
+      pose: f.pose, headMotion: f.headMotion, asym: f.asym, edema: f.edema, valence: f.valence, tension: f.tension, expressivity: f.expressivity, smile: f.smile, yawns: f.yawns, mar: f.mar,
       ...this.sensors.v, env: this.sensors.env,
       q: { lock, light, motion: motionQ, size: sizeQ, snr: rp.conf, overall: lock * (0.3 * light + 0.25 * motionQ + 0.2 * sizeQ + 0.25 * rp.conf) },
       wave: rp.wave.last(300), earTrace: o.trace.last(240), bins: rp.bins,
@@ -301,6 +301,8 @@ class Engine extends Emitter {
     put('edema', f.edema, lock * 0.85);
     put('valence', f.valence, lock * 0.8);
     put('tension', f.tension, lock * 0.8);
+    put('expressivity', f.expressivity, lock * 0.75);
+    put('smile', f.smile, lock * map01(el, 20, 50) * 0.8);
     put('yawns', f.yawns, lock);
     for (const id of ADV) if (this.acc[id].length) put(id, mean(this.acc[id]), 0.92 * lock);
     put('dermal', this.sensors.v.dermal, 0.9 * lock);

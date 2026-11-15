@@ -12,7 +12,7 @@ export const HISTORY_DAYS = 30;
 const BASE = {
   hr: 60, hrv: 50, rr: 14, blinkRate: 15, blinkDur: 225, gazeStab: 87, headMotion: 2.1, asym: 1.9, edema: 222,
   valence: 60, tension: 24, coreTemp: 36.8, noseDT: 2.1, spo2: 97.6, sto2: 67, perfIdx: 2.3, sbp: 114, dbp: 71,
-  hydration: 55, dermal: 0.2, pupil: 3.9, plr: 236, sleep: 7.3,
+  hydration: 55, dermal: 0.2, pupil: 3.9, plr: 236, sleep: 7.3, expressivity: 55, smile: 12,
 };
 
 export const CREW = [
@@ -28,13 +28,16 @@ export const CREW = [
   { id: 'novak', name: 'Liam Novak', code: 'PLT', role: 'Pilot', age: 41, scenario: 'infection',
     skin: [232, 190, 164], hair: '#6b4a2a', eye: '#4d7fa3', suit: '#1f4f8f', streak: 12, points: 1560,
     base: { ...BASE, hr: 61, hrv: 50, rr: 14, gazeStab: 87, headMotion: 2.2, asym: 2.0, edema: 225, sbp: 116, dbp: 72 } },
+  { id: 'reyes', name: 'Sofia Reyes', code: 'MS-2', role: 'Mission Specialist · Systems', age: 34, scenario: 'lowmood',
+    skin: [214, 164, 134], hair: '#5a3d26', suit: '#59616d', streak: 15, points: 1690, fem: true, eye: '#4a3020',
+    base: { ...BASE, hr: 59, hrv: 54, rr: 13.8, blinkRate: 17, blinkDur: 215, gazeStab: 88, headMotion: 2.3, asym: 1.7, edema: 219, valence: 66, tension: 21, sbp: 108, dbp: 68, sleep: 7.5, expressivity: 60, smile: 14 } },
   { id: 'guest', name: 'Guest Subject', code: 'GUEST', role: 'Live demo profile — builds a baseline from your own sessions', age: null, scenario: 'nominal',
     skin: [222, 180, 150], hair: '#3a2a1e', suit: '#3b4a63', streak: 0, points: 0, noHistory: true,
     base: { ...BASE } },
 ];
 // Portraits used by the simulated feed and the avatars. They are generated images of fictional
 // people (not real astronauts), stored locally so the station works offline.
-for (const c of CREW) c.photo = new URL(`../../media/crew/${c.id}.jpg`, import.meta.url).href;
+for (const c of CREW) if (!c.noHistory) c.photo = new URL(`../../media/crew/${c.id}.jpg`, import.meta.url).href;
 export const CREW_BY_ID = Object.fromEntries(CREW.map((c) => [c.id, c]));
 
 const ramp = (d, a, b) => clamp((d - a) / (b - a));
@@ -52,6 +55,12 @@ const SCENARIOS = {
   fluid: (d) => {
     const k = ramp(d, 124, 142);
     return { edema: 15 * k, plr: 30 * k, gazeStab: -5 * k, sbp: 6 * k, hydration: -3 * k };
+  },
+  // Mood sliding slowly over more than two weeks: flatter face, fewer smiles, slower movement,
+  // shorter sleep. No single day looks alarming — only the pattern across days does.
+  lowmood: (d) => {
+    const k = ramp(d, 124, 140);
+    return { valence: -17 * k, expressivity: -30 * k, smile: -12 * k, headMotion: -0.8 * k, sleep: -0.9 * k, hrv: -7 * k, tension: 5 * k, blinkRate: -3 * k, gazeStab: -3 * k };
   },
   // Acute onset over three days: early infection with a viral-type rash.
   infection: (d) => {
@@ -88,6 +97,8 @@ export function truthFor(crew, day) {
   t.asym = Math.max(0.3, t.asym);
   t.valence = clamp(t.valence, 5, 95);
   t.tension = clamp(t.tension, 3, 95);
+  t.expressivity = clamp(t.expressivity, 8, 95);
+  t.smile = clamp(t.smile, 0, 40);
   t.perclosExtra = Math.max(0, (off.perclosExtra || 0) + 0.4 + gauss(r) * 0.5);
   t.perclos = blinkPerclos(t.blinkRate, t.blinkDur) + t.perclosExtra;
   t.yawnRate = Math.max(0, off.yawnRate ?? 0.4); // yawns per 10 minutes
@@ -134,6 +145,7 @@ export function synthParams(truth, crew) {
     droop: (truth.asym * 0.84) / 60,
     halfWidth: (truth.edema * 0.84) / 200,
     smile: net, tension: bd,
+    smileFrac: truth.smile / 100, exprRate: (truth.expressivity / 100) * 0.5, // 0.5 = Facial EXPRESSIVE_RATE
     flush: clamp((truth.coreTemp - 37.2) / 1.5), shadow: clamp((7 - truth.sleep) / 3),
   };
 }

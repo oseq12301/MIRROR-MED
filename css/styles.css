@@ -345,3 +345,14 @@ body.touring.tour-min .toasts { bottom: 76px; }
 .mirror::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 64px; background: linear-gradient(rgba(3, 7, 14, 0.78), rgba(3, 7, 14, 0)); pointer-events: none; z-index: 1; }
 .mirror-hud, .mirror-corners { z-index: 2; }
 .mirror.compact::before { height: 34px; }
+
+/* ---------- well-being over time */
+.wb { display: grid; gap: 10px; }
+.wb-row { display: grid; grid-template-columns: 230px auto minmax(0, 1fr); gap: 18px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 10px; background: var(--panel2); }
+.wb-row.wb-emerging { border-left-color: var(--watch); } .wb-row.wb-sustained { border-left-color: var(--att); background: rgba(255, 138, 61, 0.06); }
+.wb-head { display: grid; gap: 5px; justify-items: start; } .wb-head b { font-size: 15px; } .wb-head .muted { font-size: 12.5px; }
+.wb-strip { display: flex; gap: 3px; }
+.wb-strip span { width: 24px; height: 30px; border-radius: 5px; display: grid; place-items: center; font: 600 10px var(--mono); color: rgba(4, 12, 20, 0.75); cursor: default; }
+.wb-strip .ok { background: rgba(61, 220, 151, 0.55); } .wb-strip .one { background: rgba(245, 197, 66, 0.75); } .wb-strip .hit { background: var(--att); box-shadow: 0 0 10px rgba(255, 138, 61, 0.5); } .wb-strip .nd { background: rgba(255, 255, 255, 0.08); color: var(--dim); }
+.wb-side .chips { margin: 0 0 6px; }
+@media (max-width: 1180px) { .wb-row { grid-template-columns: 1fr; } }

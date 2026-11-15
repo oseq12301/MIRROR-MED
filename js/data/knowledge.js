@@ -32,6 +32,7 @@ export const EXAMS = {
   skin:       { name: 'Skin inspection + dermatoscope photos', device: 'Dermatoscope camera', mins: 10, why: 'Documents rash or lesions for the flight surgeon.' },
   balance:    { name: 'Sensorimotor / balance test', device: 'Tandem stance & head-movement test', mins: 12, why: 'Quantifies vestibular adaptation.' },
   pmc:        { name: 'Private psychological conference', device: 'Private video link', mins: 30, why: 'Confidential support from the behavioural health team.' },
+  phq:        { name: 'Mood questionnaire (PHQ-9)', device: 'Private tablet questionnaire', mins: 5, why: 'A validated nine-question screen; the camera pattern is only a prompt to ask.' },
   urine:      { name: 'Urine specific gravity', device: 'Refractometer strip', mins: 5, why: 'Confirms hydration status.' },
   cabin:      { name: 'Cabin atmosphere check', device: 'Portable O₂/CO₂ monitor', mins: 5, why: 'Rules out a local CO₂ pocket or low oxygen.' },
 };
@@ -45,6 +46,7 @@ export const ACTIONS = {
   caffeine:  { text: 'No caffeine in the second half of your day', detail: 'Caffeine lingers for 6+ hours and fragments sleep.', pts: 10, icon: '⊘' },
   breathing: { text: 'Do 5 minutes of paced breathing', detail: 'Inhale for 4 seconds, exhale for 6. Slows the heart and lowers stress hormones.', pts: 15, icon: '≋' },
   family:    { text: 'Book a private call with family or the support team', detail: 'Connection with home is one of the strongest protections for mood.', pts: 20, icon: '♥' },
+  talk:      { text: 'Have a private chat with the Medical Officer or the support team', detail: 'Confidential, no agenda. Saying how the last weeks have felt is enough.', pts: 20, icon: '✉' },
   workload:  { text: 'Ask to rebalance today’s workload', detail: 'Tell the commander which task you would like to move.', pts: 10, icon: '⇄' },
   hydrate:   { text: 'Drink 500 mL of water now, 2.5 L today', detail: 'Thirst is blunted in space — drink on schedule, not on feeling.', pts: 15, icon: '◍' },
   exercise:  { text: 'Complete today’s resistive + aerobic exercise', detail: 'The single best countermeasure for heart, bone and muscle.', pts: 30, icon: '⚡' },
