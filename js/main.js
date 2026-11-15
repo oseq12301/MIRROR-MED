@@ -16,7 +16,7 @@ import { loadTracker } from './core/tracker.js';
 import { CREW } from './data/crew.js';
 
 const ROUTES = [
-  [/^\/?$/, () => launchView()],
+  [/^\/?$/, (m, q) => launchView(q)],
   [/^\/astro\/([^/]+)\/?$/, (m, q) => astroHome({ id: m[1] }, q)],
   [/^\/astro\/([^/]+)\/briefing$/, (m, q) => briefingView({ id: m[1] }, q)],
   [/^\/astro\/([^/]+)\/report\/([^/]+)$/, (m, q) => astroReport({ id: m[1], sid: m[2] }, q)],

@@ -356,3 +356,8 @@ body.touring.tour-min .toasts { bottom: 76px; }
 .wb-strip .ok { background: rgba(61, 220, 151, 0.55); } .wb-strip .one { background: rgba(245, 197, 66, 0.75); } .wb-strip .hit { background: var(--att); box-shadow: 0 0 10px rgba(255, 138, 61, 0.5); } .wb-strip .nd { background: rgba(255, 255, 255, 0.08); color: var(--dim); }
 .wb-side .chips { margin: 0 0 6px; }
 @media (max-width: 1180px) { .wb-row { grid-template-columns: 1fr; } }
+
+/* role picker reachable from the top bar */
+#roles { scroll-margin-top: 78px; }
+.chip.role { cursor: pointer; }
+.chip.role:hover { border-color: var(--cyan); }

@@ -95,7 +95,7 @@ function attract() {
   return { el, destroy() { alive = false; } };
 }
 
-export function launchView() {
+export function launchView(query = {}) {
   const show = attract(), space = createSpaceBackdrop();
   const rest = h('div#explore.explore');
   const el = h('div.view.launch',
@@ -120,7 +120,7 @@ export function launchView() {
       h('ol.start-steps', ...STEPS.map((s, i) => h('li',
         h('button.step', { onclick: () => tour.start(i) }, h('span.step-n', String(i + 1)), h('span.step-b', h('b', s.short), h('span', STEP_BLURB[s.id])))))),
 
-      h('div.or', h('span', 'EXPLORE ON YOUR OWN — PICK A ROLE')),
+      h('div#roles.or', h('span', 'EXPLORE ON YOUR OWN — PICK A ROLE')),
       h('div.roles',
         h('section.role-card.astro',
           h('div.role-k', 'I AM AN ASTRONAUT'),
@@ -163,5 +163,7 @@ export function launchView() {
   };
   render();
   const off = store.subscribe(render);
+  // arriving through "Switch role": the router scrolls to the top after mounting, so scroll afterwards
+  if (query.roles) setTimeout(() => document.getElementById('roles')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   return { el, role: null, destroy() { off(); show.destroy(); space.destroy(); } };
 }

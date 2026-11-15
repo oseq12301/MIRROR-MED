@@ -43,17 +43,24 @@ export function openSettings() {
   modal('Station settings', body);
 }
 
+/** Show the role picker. It lives on the start screen below the hero, so from anywhere else go there first. */
+export function switchRole() {
+  const picker = document.getElementById('roles');
+  if (picker) { picker.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  go('#/?roles=1');
+}
+
 export function mountShell(root) {
   const missionChip = h('button.chip', { title: 'Mission profile', onclick: openSettings });
   const liveChip = h('button.chip.live', { style: { display: 'none' } });
-  const roleChip = h('span.chip.role');
+  const roleChip = h('button.chip.role', { title: 'Switch role', onclick: switchRole });
   const main = h('main#main');
   root.append(
     h('header.topbar',
       h('a.brand', { href: '#/' }, logo(), h('div', h('div.brand-n', 'MIRROR-MED'), h('div.brand-s', 'Autonomous Astronaut Health Monitoring Station'))),
       h('div.top-mid', missionChip, liveChip),
       h('div.top-right', roleChip,
-        h('button.btn.ghost', { onclick: () => go('#/') }, 'Switch role'),
+        h('button.btn.ghost', { onclick: switchRole }, 'Switch role'),
         h('button.icon', { onclick: openSettings, 'aria-label': 'Settings', title: 'Settings' }, '⚙'))),
     main,
     h('footer.foot', 'Prototype · NASA Space Apps Challenge 2026 · Not a medical device · Values tagged SIM / SHIP are simulated'));
